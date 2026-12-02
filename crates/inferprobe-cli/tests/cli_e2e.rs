@@ -2381,3 +2381,41 @@ fn test_cli_gaps_ndjson_chrome_and_errors() {
     }
     let _ = f.iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_throughput_pass_breach_json_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let trace = std::env::temp_dir().join("inferprobe_throughput_trace.json");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"a","stage":"s","start_us":0,"duration_us":4000},{"name":"b","stage":"s","start_us":2000,"duration_us":3000},{"name":"c","stage":"s","start_us":5000,"duration_us":5000},{"name":"d","stage":"s","start_us":8000,"duration_us":1000}]}"#,
+    )
+    .unwrap();
+    let p = trace.to_str().unwrap();
+    let run = |a: &[&str]| Command::new(bin).args(a).output().unwrap();
+
+    let no_limit = run(&["throughput", p, "--json"]);
+    assert!(no_limit.status.success());
+    assert!(String::from_utf8_lossy(&no_limit.stdout)
+        .contains("\"passed\":true,\"span_count\":4,\"wall_clock_ms\":10.000,\"ops_per_sec\":400.000,\"min_ops_per_sec\":null"));
+
+    let pass_text = run(&["throughput", p, "--min-ops-sec", "400"]);
+    assert!(pass_text.status.success());
+    assert!(String::from_utf8_lossy(&pass_text.stdout)
+        .contains("STATUS: PASSED (ops_per_sec=400.000 >= min_ops_per_sec=400.000)"));
+
+    let fail_json = run(&["throughput", p, "--min-ops-sec", "500", "--json"]);
+    assert_eq!(fail_json.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&fail_json.stdout)
+        .contains("\"passed\":false,\"span_count\":4,\"wall_clock_ms\":10.000,\"ops_per_sec\":400.000,\"min_ops_per_sec\":500.000"));
+
+    let fail_text = run(&["throughput", p, "--min-ops-sec", "500"]);
+    assert_eq!(fail_text.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&fail_text.stdout)
+        .contains("STATUS: FAILED (ops_per_sec=400.000 < min_ops_per_sec=500.000)"));
+
+    let help = run(&["--help"]);
+    assert!(String::from_utf8_lossy(&help.stdout)
+        .contains("inferprobe throughput <trace.json> [--min-ops-sec X] [--json]"));
+    let _ = std::fs::remove_file(&trace);
+}
