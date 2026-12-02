@@ -78,4 +78,32 @@ mod tests {
             })
         );
     }
+
+    #[test]
+    fn test_parse_span_histogram_rejects_invalid_inputs() {
+        for bad in [
+            &[][..],
+            &["t.json"],
+            &["--name", "infer"],
+            &["t.json", "--name"],
+            &["t.json", "--name", ""],
+            &["t.json", "--name", "  "],
+            &["t.json", "--name", "a\n"],
+            &["t.json", "--name", "--json"],
+            &["t.json", "--name", "a", "--name", "b"],
+            &["t.json", "--name", "a", "--bins"],
+            &["t.json", "--name", "a", "--bins", "0"],
+            &["t.json", "--name", "a", "--bins", "-1"],
+            &["t.json", "--name", "a", "--bins", "1.5"],
+            &["t.json", "--name", "a", "--bins", "1", "--bins", "2"],
+            &["t.json", "--name", "a", "--json", "--json"],
+            &["t.json", "--name", "a", "--bogus"],
+            &["a.json", "b.json", "--name", "a"],
+        ] {
+            assert!(
+                parse_span_histogram(&s(bad)).is_err(),
+                "expected err: {bad:?}"
+            );
+        }
+    }
 }
