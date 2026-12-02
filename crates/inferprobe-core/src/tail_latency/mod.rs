@@ -1,6 +1,8 @@
 //! Per-span-name tail latency percentile breakdown for execution traces.
 
 mod format;
+#[cfg(test)]
+mod tests;
 
 use std::collections::BTreeMap;
 
