@@ -3030,3 +3030,58 @@ fn test_cli_check_gap_pass_fail_json_text_and_help() {
         .contains("inferprobe check-gap <trace.json> --max-gap-ms X [--json]"));
     let _ = std::fs::remove_file(trace);
 }
+
+#[test]
+fn test_cli_check_gap_ndjson_chrome_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let f = ["in.ndjson", "ch.json", "em.json", "bad.json"]
+        .map(|n| tmp.join(format!("inferprobe_check_gap_err_{n}")));
+    let payloads = [
+        "{\"name\":\"prep\",\"stage\":\"in\",\"start_us\":0,\"duration_us\":500}\n{\"name\":\"gpu\",\"stage\":\"m\",\"start_us\":2500,\"duration_us\":500}\n",
+        r#"{"traceEvents":[{"name":"a","cat":"c","ph":"X","ts":0,"dur":200},{"name":"b","cat":"c","ph":"X","ts":200,"dur":200}]}"#,
+        r#"{"spans":[]}"#,
+        "{bad",
+    ];
+    for (p, s) in f.iter().zip(payloads) {
+        std::fs::write(p, s).unwrap();
+    }
+    let p: Vec<_> = f.iter().map(|x| x.to_str().unwrap()).collect();
+    let run = |a: &[&str]| Command::new(bin).args(a).output().unwrap();
+
+    let nd = run(&["check-gap", p[0], "--max-gap-ms", "1.0", "--json"]);
+    assert_eq!(nd.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&nd.stdout)
+        .contains(r#""passed":false,"total_spans":2,"gap_count":1,"max_gap_ms":1.000,"max_observed_gap_ms":2.000,"exceeding_gap_count":1"#));
+
+    let ch = run(&["check-gap", p[1], "--max-gap-ms", "0", "--json"]);
+    assert!(ch.status.success());
+    assert!(String::from_utf8_lossy(&ch.stdout)
+        .contains(r#""passed":true,"total_spans":2,"gap_count":0,"max_gap_ms":0.000,"max_observed_gap_ms":0.000,"exceeding_gap_count":0"#));
+
+    for bad in [
+        &["check-gap"][..],
+        &["check-gap", p[0]],
+        &[
+            "check-gap",
+            "missing_check_gap_70.json",
+            "--max-gap-ms",
+            "5",
+        ],
+        &["check-gap", p[2], "--max-gap-ms", "5"],
+        &["check-gap", p[3], "--max-gap-ms", "5"],
+        &["check-gap", p[0], "--max-gap-ms", "-1"],
+        &["check-gap", p[0], "--max-gap-ms", "NaN"],
+        &["check-gap", p[0], "--max-gap-ms", "1", "--max-gap-ms", "2"],
+        &["check-gap", p[0], "--max-gap-ms", "1", "--json", "--json"],
+        &["check-gap", p[0], "--max-gap-ms", "1", "--bogus"],
+        &["check-gap", p[0], p[1], "--max-gap-ms", "1"],
+    ] {
+        assert_eq!(
+            run(bad).status.code(),
+            Some(1),
+            "expected exit 1 for {bad:?}"
+        );
+    }
+    let _ = f.iter().map(std::fs::remove_file).count();
+}
