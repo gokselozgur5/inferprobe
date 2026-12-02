@@ -1,6 +1,8 @@
 //! Per-span latency and memory outlier gating for execution traces.
 
 mod format;
+#[cfg(test)]
+mod tests;
 
 use crate::trace::Span;
 
