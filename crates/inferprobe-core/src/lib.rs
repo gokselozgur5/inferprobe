@@ -15,6 +15,7 @@ pub mod stats;
 pub mod subproc;
 pub mod sys_telemetry;
 pub mod telemetry;
+pub mod top;
 pub mod trace;
 
 pub use budget::{evaluate_budget, BudgetCheck, BudgetPolicy, BudgetReport};
@@ -37,6 +38,7 @@ pub use stats::{
 pub use subproc::run_subprocess_benchmark;
 pub use sys_telemetry::{LiveSnapshot, LiveTelemetrySampler, ProcessDetail, SystemTelemetry};
 pub use telemetry::{run_synthetic_pipeline, PipelineStageSpec, ProcessTelemetry};
+pub use top::{TopSpanEntry, TopSpansReport};
 pub use trace::{Span, TraceSession};
 
 /// Returns the inferprobe core version string.
