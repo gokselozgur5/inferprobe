@@ -33,3 +33,22 @@ pub fn collect_process_detail(
         Err("process telemetry unsupported on this platform".into())
     }
 }
+
+/// Reads resident set size (KB) for `pid` across Linux and macOS.
+pub fn read_rss_kb_portable(pid: u32) -> Option<u64> {
+    #[cfg(target_os = "linux")]
+    {
+        let s = std::fs::read_to_string(format!("/proc/{}/status", pid)).ok()?;
+        super::linux_proc_pid::parse_proc_status(&s).1
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let s = super::macos_collect::cmd_stdout("ps", &["-o", "rss=", "-p", &pid.to_string()])?;
+        s.trim().parse::<u64>().ok()
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    {
+        let _ = pid;
+        None
+    }
+}
