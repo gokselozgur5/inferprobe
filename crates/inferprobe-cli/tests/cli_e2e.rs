@@ -1553,3 +1553,41 @@ fn test_cli_summary_chrome_tie_break_and_errors() {
         .map(std::fs::remove_file)
         .count();
 }
+
+#[test]
+fn test_cli_validate_text_json_ndjson_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let (trace, ndjson) = (
+        tmp.join("inferprobe_validate_ok.json"),
+        tmp.join("inferprobe_validate_ok.ndjson"),
+    );
+    std::fs::write(&trace, r#"{"spans":[{"name":"prep","stage":"in","start_us":0,"duration_us":1000},{"name":"infer","stage":"gpu","start_us":1000,"duration_us":2000},{"name":"infer","stage":"gpu","start_us":3000,"duration_us":1500}]}"#).unwrap();
+    std::fs::write(&ndjson, "{\"name\":\"a\",\"stage\":\"s\",\"start_us\":0,\"duration_us\":100}\n{\"name\":\"b\",\"stage\":\"s\",\"start_us\":100,\"duration_us\":200}\n").unwrap();
+
+    let text_out = Command::new(bin)
+        .args(["validate", trace.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(text_out.status.success());
+    let text = String::from_utf8_lossy(&text_out.stdout);
+    assert!(text.contains("inferprobe validate (spans=3, unique_names=2)"));
+    assert!(text.contains("STATUS: VALID"));
+
+    let json_out = Command::new(bin)
+        .args(["validate", ndjson.to_str().unwrap(), "--json"])
+        .output()
+        .unwrap();
+    assert!(json_out.status.success());
+    let json = String::from_utf8_lossy(&json_out.stdout);
+    assert_eq!(
+        json.trim(),
+        "{\"valid\":true,\"span_count\":2,\"unique_names\":2,\"error\":null}"
+    );
+
+    let help = Command::new(bin).arg("--help").output().unwrap();
+    assert!(
+        String::from_utf8_lossy(&help.stdout).contains("inferprobe validate <trace.json> [--json]")
+    );
+    let _ = [trace, ndjson].iter().map(std::fs::remove_file).count();
+}
