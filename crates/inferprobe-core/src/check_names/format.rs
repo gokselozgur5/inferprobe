@@ -1,5 +1,7 @@
 //! JSON and human-readable text formatters for forbidden span-name reports.
 
+use std::fmt::Write;
+
 use super::{CheckNamesReport, NameViolation};
 use crate::trace::escape_json;
 
@@ -37,5 +39,34 @@ impl CheckNamesReport {
             json_strs(&self.patterns),
             items.join(","),
         )
+    }
+
+    /// Formats the name-check summary and violations as human-readable text.
+    pub fn to_text(&self) -> String {
+        let mut out = format!(
+            "inferprobe check-names (spans={}, patterns={}, violations={})\n",
+            self.total_spans,
+            self.patterns.len(),
+            self.violations.len(),
+        );
+        for v in &self.violations {
+            let _ = writeln!(
+                out,
+                "[FAIL] #{} {} [stage={}, device={}]: matched [{}]",
+                v.index,
+                v.name,
+                v.stage,
+                v.device,
+                v.matched_patterns.join(", "),
+            );
+        }
+        let status = if self.passed { "PASSED" } else { "FAILED" };
+        let _ = writeln!(
+            out,
+            "STATUS: {status} ({}/{} spans violated)",
+            self.violations.len(),
+            self.total_spans,
+        );
+        out
     }
 }
