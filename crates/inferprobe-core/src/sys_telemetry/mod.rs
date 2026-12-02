@@ -3,6 +3,7 @@
 pub mod linux_collect;
 pub mod linux_proc;
 pub mod linux_proc_pid;
+pub mod macos_collect;
 pub mod macos_sys;
 pub mod model;
 pub mod ps_parser;
