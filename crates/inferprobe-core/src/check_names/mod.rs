@@ -1,6 +1,8 @@
 //! Span naming policy gate for forbidding matching name patterns.
 
 mod format;
+#[cfg(test)]
+mod tests;
 
 use std::collections::BTreeSet;
 
