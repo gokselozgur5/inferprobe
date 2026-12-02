@@ -1,6 +1,8 @@
 //! Unified trace overview metrics across latency, memory, and bottleneck spans.
 
 mod format;
+#[cfg(test)]
+mod tests;
 
 use std::collections::BTreeSet;
 
