@@ -3,69 +3,66 @@
 use std::fs;
 use std::process;
 
-use inferprobe_core::{
-    evaluate_regression, parse_trace_json_or_ndjson, LatencyHistogram, LatencySummary,
-    RegressionPolicy,
-};
+use inferprobe_core::{compare_reports, parse_bench_report, ComparePolicy, CompareReport};
 
+/// Legacy entry point kept until strict compare flag parsing lands.
 pub fn exec_compare(base_p: &str, curr_p: &str, p99_th: Option<f64>, mean_th: Option<f64>) {
-    let mut policy = RegressionPolicy::default();
-    if let Some(v) = p99_th {
-        policy.max_p99_regression_pct = v;
-    }
-    if let Some(v) = mean_th {
-        policy.max_mean_regression_pct = v;
-    }
-    let b_str = fs::read_to_string(base_p).unwrap_or_else(|e| {
-        eprintln!("Error: failed to read baseline '{}': {}", base_p, e);
-        process::exit(1);
-    });
-    let c_str = fs::read_to_string(curr_p).unwrap_or_else(|e| {
-        eprintln!("Error: failed to read current '{}': {}", curr_p, e);
-        process::exit(1);
-    });
+    let policy = if p99_th.is_none() && mean_th.is_none() {
+        ComparePolicy::default()
+    } else {
+        ComparePolicy {
+            max_regression_pct: None,
+            max_p99_pct: Some(p99_th.unwrap_or(10.0)),
+            max_mean_pct: Some(mean_th.unwrap_or(5.0)),
+        }
+    };
+    exec_compare_with_policy(base_p, curr_p, &policy, false);
+}
 
-    let (b_mean, b_p99) = extract_metrics(&b_str).unwrap_or_else(|e| {
+/// Evaluates baseline vs candidate reports under `policy` and prints text or JSON.
+pub fn exec_compare_with_policy(base_p: &str, cand_p: &str, policy: &ComparePolicy, json: bool) {
+    let b_str = read_report_file(base_p, "baseline");
+    let c_str = read_report_file(cand_p, "candidate");
+    let base = parse_bench_report(&b_str).unwrap_or_else(|e| {
         eprintln!("Error: baseline '{}' invalid: {}", base_p, e);
         process::exit(1);
     });
-    let (c_mean, c_p99) = extract_metrics(&c_str).unwrap_or_else(|e| {
-        eprintln!("Error: current '{}' invalid: {}", curr_p, e);
+    let cand = parse_bench_report(&c_str).unwrap_or_else(|e| {
+        eprintln!("Error: candidate '{}' invalid: {}", cand_p, e);
         process::exit(1);
     });
-
-    let d_base = dummy_sum(b_mean, b_p99);
-    let d_curr = dummy_sum(c_mean, c_p99);
-    let rep = evaluate_regression(&d_base, &d_curr, 1024, 1024, &policy);
-    println!(
-        "p99 change: {:+.2}% | mean change: {:+.2}%",
-        rep.p99_change_pct, rep.mean_change_pct
-    );
-    if rep.passed {
-        println!("PASSED: No regression detected.");
+    let rep = compare_reports(&base, &cand, policy);
+    if json {
+        println!("{}", rep.to_json());
     } else {
+        print_text_summary(&rep);
+    }
+    if !rep.passed {
         eprintln!("FAILED: Regression gate violated: {:?}", rep.violations);
-        process::exit(2);
+        process::exit(1);
     }
 }
 
-fn extract_metrics(content: &str) -> Result<(f64, f64), String> {
-    if let (Some(mean), Some(p99)) = (parse_key(content, "mean_us"), parse_key(content, "p99_us")) {
-        return Ok((mean, p99));
+fn read_report_file(path: &str, label: &str) -> String {
+    fs::read_to_string(path).unwrap_or_else(|e| {
+        eprintln!("Error: failed to read {} '{}': {}", label, path, e);
+        process::exit(1);
+    })
+}
+
+fn print_text_summary(rep: &CompareReport) {
+    println!(
+        "p50: {:.3}ms -> {:.3}ms ({:+.2}%) | p95: {:.3}ms -> {:.3}ms ({:+.2}%) | p99: {:.3}ms -> {:.3}ms ({:+.2}%)",
+        rep.p50_baseline_ms, rep.p50_candidate_ms, rep.p50_delta_pct,
+        rep.p95_baseline_ms, rep.p95_candidate_ms, rep.p95_delta_pct,
+        rep.p99_baseline_ms, rep.p99_candidate_ms, rep.p99_delta_pct,
+    );
+    if let Some(limit) = rep.max_regression_pct {
+        println!("max_regression_pct: +{:.2}%", limit);
     }
-    // Attempt summarizing spans from TraceSession
-    if let Ok(session) = parse_trace_json_or_ndjson(content) {
-        if !session.is_empty() {
-            let mut hist = LatencyHistogram::new();
-            for span in session.spans() {
-                hist.record(span.duration_us as f64);
-            }
-            if let Some(sum) = hist.summarize(None) {
-                return Ok((sum.mean_us, sum.p99_us));
-            }
-        }
+    if rep.passed {
+        println!("PASSED: No regression detected.");
     }
-    Err("missing required metrics 'mean_us' and 'p99_us'".into())
 }
 
 pub fn parse_key(json: &str, key: &str) -> Option<f64> {
@@ -79,21 +76,4 @@ pub fn parse_key(json: &str, key: &str) -> Option<f64> {
         })
         .collect();
     num.parse::<f64>().ok().filter(|v| v.is_finite())
-}
-
-fn dummy_sum(mean: f64, p99: f64) -> LatencySummary {
-    LatencySummary {
-        count: 1,
-        min_us: 0.0,
-        max_us: p99,
-        mean_us: mean,
-        stddev_us: 0.0,
-        jitter_us: 0.0,
-        p50_us: mean,
-        p90_us: p99,
-        p95_us: p99,
-        p99_us: p99,
-        p999_us: p99,
-        throughput_ops_sec: 1.0,
-    }
 }
