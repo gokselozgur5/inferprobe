@@ -44,3 +44,24 @@ fn test_check_forbidden_names_validation_and_matching() {
     );
     assert_eq!(fail.violations[1].matched_patterns, vec!["fallback"]);
 }
+
+#[test]
+fn test_check_names_report_json_and_text_formatting() {
+    let ok = check_forbidden_names(&[span("infer", "gpu", "gpu:0")], &["dbg".into()]).unwrap();
+    assert_eq!(
+        ok.to_json(),
+        "{\"passed\":true,\"total_spans\":1,\"violation_count\":0,\"patterns\":[\"dbg\"],\"violations\":[]}"
+    );
+    assert!(ok
+        .to_text()
+        .contains("inferprobe check-names (spans=1, patterns=1, violations=0)\nSTATUS: PASSED (0/1 spans violated)"));
+
+    let bad = vec![span("op\"dbg", "s\\1", "gpu:0"), span("ok", "out", "cpu")];
+    let fail = check_forbidden_names(&bad, &["dbg".into()]).unwrap();
+    let json = fail.to_json();
+    assert!(json.contains("\"passed\":false,\"total_spans\":2,\"violation_count\":1"));
+    assert!(json.contains("\"name\":\"op\\\"dbg\",\"stage\":\"s\\\\1\",\"device\":\"gpu:0\",\"matched_patterns\":[\"dbg\"]"));
+    let text = fail.to_text();
+    assert!(text.contains("[FAIL] #0 op\"dbg [stage=s\\1, device=gpu:0]: matched [dbg]"));
+    assert!(text.contains("STATUS: FAILED (1/2 spans violated)"));
+}
