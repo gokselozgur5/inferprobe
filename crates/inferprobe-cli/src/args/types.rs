@@ -20,6 +20,7 @@ use super::parse_rename_spans::RenameSpansArgs;
 use super::parse_sample::SampleArgs;
 use super::parse_slice_trace::SliceTraceArgs;
 use super::parse_sort_trace::SortTraceArgs;
+use super::parse_span_histogram::SpanHistogramArgs;
 use super::parse_summary::SummaryArgs;
 use super::parse_tail_latency::TailLatencyArgs;
 use super::parse_throughput::ThroughputArgs;
@@ -87,6 +88,7 @@ pub enum CliCommand {
     },
     SliceTrace(SliceTraceArgs),
     SortTrace(SortTraceArgs),
+    SpanHistogram(SpanHistogramArgs),
     Summary(SummaryArgs),
     TailLatency(TailLatencyArgs),
     Throughput(ThroughputArgs),
