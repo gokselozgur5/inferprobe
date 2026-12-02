@@ -119,3 +119,64 @@ fn test_cli_hud_live_telemetry_and_validation() {
         .unwrap();
     assert!(!bad_pid.success());
 }
+
+#[test]
+fn test_cli_compare_bench_json_ci_gate_and_validation() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let bench = Command::new(bin)
+        .args(["bench", "--runs", "2", "--json", "--", "echo", "ok"])
+        .output()
+        .expect("bench json");
+    assert!(bench.status.success());
+    let base = std::env::temp_dir().join("inferprobe_cmp_base.json");
+    let cand_ok = std::env::temp_dir().join("inferprobe_cmp_ok.json");
+    let cand_bad = std::env::temp_dir().join("inferprobe_cmp_bad.json");
+    std::fs::write(&base, &bench.stdout).unwrap();
+    std::fs::write(&cand_ok, &bench.stdout).unwrap();
+    std::fs::write(
+        &cand_bad,
+        r#"{"runs":2,"p50_ms":100.0,"p95_ms":200.0,"p99_ms":500.0,"rss_kb":2048,"passed":true}"#,
+    )
+    .unwrap();
+    let pass = Command::new(bin)
+        .args([
+            "compare",
+            base.to_str().unwrap(),
+            cand_ok.to_str().unwrap(),
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(pass.status.success());
+    let pass_s = String::from_utf8_lossy(&pass.stdout);
+    assert!(pass_s.contains("\"passed\":true") && pass_s.contains("\"p50_delta_pct\":0.00"));
+    let fail = Command::new(bin)
+        .args([
+            "compare",
+            base.to_str().unwrap(),
+            cand_bad.to_str().unwrap(),
+            "--max-regression-pct",
+            "10.0",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(fail.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&fail.stdout).contains("\"passed\":false"));
+    for bad_args in [
+        &["compare", "missing.json"][..],
+        &[
+            "compare",
+            base.to_str().unwrap(),
+            cand_ok.to_str().unwrap(),
+            "--bogus",
+        ],
+    ] {
+        assert_eq!(
+            Command::new(bin).args(bad_args).status().unwrap().code(),
+            Some(1)
+        );
+    }
+    let help = Command::new(bin).arg("--help").output().unwrap();
+    assert!(String::from_utf8_lossy(&help.stdout).contains("--max-regression-pct P] [--json]"));
+}
