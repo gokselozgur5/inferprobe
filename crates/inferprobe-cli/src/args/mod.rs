@@ -1,6 +1,7 @@
 //! Main CLI argument router.
 
 pub mod parse_compare;
+pub mod parse_doctor;
 pub mod parse_hud;
 pub mod parse_report_ingest;
 pub mod parse_run;
@@ -9,6 +10,7 @@ pub mod types;
 pub use types::CliCommand;
 
 use parse_compare::parse_compare;
+use parse_doctor::parse_doctor;
 use parse_hud::parse_hud;
 use parse_report_ingest::{parse_ingest, parse_report};
 use parse_run::parse_run;
@@ -25,6 +27,7 @@ pub fn parse_cli_args(args: &[String]) -> Result<CliCommand, String> {
         "ingest" => parse_ingest(&args[2..]),
         "run" => parse_run(&args[2..]),
         "hw" => Ok(CliCommand::Hw),
+        "doctor" => parse_doctor(&args[2..]),
         "hud" => parse_hud(&args[2..]),
         "-h" | "--help" | "help" => Ok(CliCommand::Help),
         other => Err(format!("unknown command '{}'", other)),

@@ -1,6 +1,7 @@
 mod args;
 mod cmd_bench;
 mod cmd_compare;
+mod cmd_doctor;
 mod cmd_hud;
 mod cmd_hw;
 mod cmd_ingest;
@@ -16,6 +17,7 @@ use std::process;
 use args::{parse_cli_args, CliCommand};
 use cmd_bench::exec_bench_cmd;
 use cmd_compare::{exec_compare_with_policy, parse_key};
+use cmd_doctor::exec_doctor;
 use cmd_hud::exec_hud;
 use cmd_hw::exec_hw;
 use cmd_ingest::exec_ingest;
@@ -68,6 +70,7 @@ fn main() {
             html_file,
         }) => exec_run(&cmd, &args, iterations, out_file, html_file),
         Ok(CliCommand::Hw) => exec_hw(),
+        Ok(CliCommand::Doctor { json }) => exec_doctor(json),
         Ok(CliCommand::Hud {
             ticks,
             interval_ms,
@@ -96,6 +99,7 @@ fn print_usage() {
     println!("  inferprobe ingest <spans.ndjson> --out <trace.json>");
     println!("  inferprobe run [--iterations N] [--out FILE] [--html FILE] -- <cmd> [args...]");
     println!("  inferprobe hw");
+    println!("  inferprobe doctor [--json]");
     println!("  inferprobe hud [--ticks N] [--interval-ms MS] [--pid PID] [--json]");
 }
 
