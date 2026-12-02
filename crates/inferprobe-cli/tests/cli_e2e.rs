@@ -2847,3 +2847,47 @@ fn test_cli_sort_trace_out_json_text_and_help() {
         .contains("inferprobe sort-trace <trace.json> [--out <path>] [--json]"));
     let _ = [trace, out].iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_sort_trace_ndjson_chrome_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let f = ["in.ndjson", "ch.json", "em.json", "bad.json", "out.json"]
+        .map(|n| tmp.join(format!("inferprobe_sort_err_{n}")));
+    let payloads = [
+        "{\"name\":\"late\",\"stage\":\"out\",\"start_us\":300,\"duration_us\":100}\n{\"name\":\"early\",\"stage\":\"in\",\"start_us\":100,\"duration_us\":200}\n",
+        r#"{"traceEvents":[{"name":"z","cat":"c","ph":"X","ts":400,"dur":100},{"name":"a","cat":"c","ph":"X","ts":100,"dur":100}]}"#,
+        r#"{"spans":[]}"#,
+        "{bad",
+    ];
+    for (p, s) in f.iter().take(4).zip(payloads) {
+        std::fs::write(p, s).unwrap();
+    }
+    let p: Vec<_> = f.iter().map(|x| x.to_str().unwrap()).collect();
+    let run = |a: &[&str]| Command::new(bin).args(a).output().unwrap();
+
+    let nd = run(&["sort-trace", p[0], "--out", p[4]]);
+    assert!(nd.status.success());
+    let nd_out = String::from_utf8_lossy(&nd.stdout);
+    assert!(nd_out.contains("reordered=2, already_sorted=false"));
+    assert!(nd_out.contains("Sorted trace saved to"));
+
+    let ch = run(&["sort-trace", p[1], "--json"]);
+    assert!(ch.status.success());
+    assert!(String::from_utf8_lossy(&ch.stdout)
+        .contains("\"total_spans\":2,\"reordered_count\":2,\"was_already_sorted\":false"));
+
+    for bad in [
+        &["sort-trace"][..],
+        &["sort-trace", "missing_sort_66.json"],
+        &["sort-trace", p[2]],
+        &["sort-trace", p[3]],
+        &["sort-trace", p[1], "--json", "--json"],
+        &["sort-trace", p[1], "--out"],
+        &["sort-trace", p[1], "--bogus"],
+        &["sort-trace", p[0], p[1]],
+    ] {
+        assert_eq!(run(bad).status.code(), Some(1));
+    }
+    let _ = f.iter().map(std::fs::remove_file).count();
+}
