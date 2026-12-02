@@ -35,3 +35,69 @@ pub fn parse_gaps(args: &[String]) -> Result<GapsArgs, String> {
         json,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::args::{parse_cli_args, CliCommand};
+
+    fn s(items: &[&str]) -> Vec<String> {
+        items.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn test_parse_gaps_defaults_flags_and_dispatch() {
+        assert_eq!(
+            parse_gaps(&s(&["t.json"])).unwrap(),
+            GapsArgs {
+                trace_file: "t.json".into(),
+                min_gap_ms: 0.0,
+                limit: 10,
+                json: false,
+            }
+        );
+        assert_eq!(
+            parse_cli_args(&s(&[
+                "inferprobe",
+                "gaps",
+                "--json",
+                "--min-gap-ms",
+                "1.5",
+                "--limit",
+                "4",
+                "t.json",
+            ]))
+            .unwrap(),
+            CliCommand::Gaps(GapsArgs {
+                trace_file: "t.json".into(),
+                min_gap_ms: 1.5,
+                limit: 4,
+                json: true,
+            })
+        );
+    }
+
+    #[test]
+    fn test_parse_gaps_rejects_invalid_inputs() {
+        for bad in [
+            &[][..],
+            &["--json"],
+            &["--min-gap-ms", "1.0"],
+            &["t.json", "--min-gap-ms"],
+            &["t.json", "--min-gap-ms", "-0.1"],
+            &["t.json", "--min-gap-ms", "NaN"],
+            &["t.json", "--min-gap-ms", "inf"],
+            &["t.json", "--limit"],
+            &["t.json", "--limit", "0"],
+            &["t.json", "--limit", "-2"],
+            &["t.json", "--limit", "abc"],
+            &["t.json", "--min-gap-ms", "1", "--min-gap-ms", "2"],
+            &["t.json", "--limit", "1", "--limit", "2"],
+            &["t.json", "--json", "--json"],
+            &["t.json", "--bogus"],
+            &["a.json", "b.json"],
+        ] {
+            assert!(parse_gaps(&s(bad)).is_err(), "expected err for {bad:?}");
+        }
+    }
+}
