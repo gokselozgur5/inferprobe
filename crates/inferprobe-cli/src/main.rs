@@ -1,6 +1,7 @@
 mod args;
 mod cmd_bench;
 mod cmd_compare;
+mod cmd_hud;
 mod cmd_hw;
 mod cmd_ingest;
 mod cmd_report;
@@ -14,6 +15,7 @@ use std::process;
 use args::{parse_cli_args, CliCommand};
 use cmd_bench::exec_bench_cmd;
 use cmd_compare::{exec_compare, parse_key};
+use cmd_hud::exec_hud;
 use cmd_hw::exec_hw;
 use cmd_ingest::exec_ingest;
 use cmd_report::exec_report;
@@ -65,7 +67,12 @@ fn main() {
             html_file,
         }) => exec_run(&cmd, &args, iterations, out_file, html_file),
         Ok(CliCommand::Hw) => exec_hw(),
-        Ok(CliCommand::Hud { .. }) => {}
+        Ok(CliCommand::Hud {
+            ticks,
+            interval_ms,
+            pid,
+            json,
+        }) => exec_hud(ticks, interval_ms, pid, json),
         Ok(CliCommand::Help) => print_usage(),
         Err(err) => {
             eprintln!("Error: {}", err);
@@ -88,6 +95,7 @@ fn print_usage() {
     println!("  inferprobe ingest <spans.ndjson> --out <trace.json>");
     println!("  inferprobe run [--iterations N] [--out FILE] [--html FILE] -- <cmd> [args...]");
     println!("  inferprobe hw");
+    println!("  inferprobe hud [--ticks N] [--interval-ms MS] [--pid PID] [--json]");
 }
 
 fn exec_bench(iterations: usize, out: Option<String>, chrome: Option<String>) {
