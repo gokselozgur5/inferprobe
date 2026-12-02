@@ -2291,3 +2291,41 @@ fn test_cli_concurrency_peak_ndjson_chrome_and_errors() {
     }
     let _ = f.iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_gaps_text_json_threshold_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let trace = std::env::temp_dir().join("inferprobe_gaps_trace.json");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"a","stage":"s","start_us":0,"duration_us":1000},{"name":"b","stage":"s","start_us":500,"duration_us":1500},{"name":"c","stage":"s","start_us":4000,"duration_us":1000},{"name":"d","stage":"s","start_us":8000,"duration_us":1000},{"name":"e","stage":"s","start_us":10000,"duration_us":500}]}"#,
+    )
+    .unwrap();
+    let p = trace.to_str().unwrap();
+    let run = |a: &[&str]| Command::new(bin).args(a).output().unwrap();
+
+    let text_out = run(&["gaps", p]);
+    assert!(text_out.status.success());
+    let text = String::from_utf8_lossy(&text_out.stdout);
+    assert!(text.contains(
+        "inferprobe gaps (showing 3/3 gaps, spans=5, min_gap_ms=0.000ms, total_idle=6.000ms)"
+    ));
+    assert!(text.contains("#1      3.000ms [5000..8000us]"));
+    assert!(text.contains("#2      2.000ms [2000..4000us]"));
+    assert!(text.contains("#3      1.000ms [9000..10000us]"));
+
+    let json_out = run(&["gaps", p, "--min-gap-ms", "1.5", "--limit", "1", "--json"]);
+    assert!(json_out.status.success());
+    let json = String::from_utf8_lossy(&json_out.stdout);
+    assert!(json.contains(
+        "\"total_spans\":5,\"min_gap_ms\":1.500,\"limit\":1,\"gap_count\":2,\"total_idle_ms\":5.000"
+    ));
+    assert!(
+        json.contains("\"gaps\":[{\"rank\":1,\"start_us\":5000,\"end_us\":8000,\"gap_ms\":3.000}]")
+    );
+
+    let help = run(&["--help"]);
+    assert!(String::from_utf8_lossy(&help.stdout)
+        .contains("inferprobe gaps <trace.json> [--min-gap-ms X] [--limit N] [--json]"));
+    let _ = std::fs::remove_file(&trace);
+}
