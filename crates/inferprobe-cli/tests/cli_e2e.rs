@@ -579,3 +579,82 @@ fn test_cli_diff_traces_text_json_ndjson_and_help() {
         .contains("inferprobe diff-traces <baseline.json> <candidate.json> [--limit N] [--json]"));
     let _ = [base, cand].iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_diff_traces_tie_break_chrome_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let base = tmp.join("inferprobe_diff_chrome_b.json");
+    let cand = tmp.join("inferprobe_diff_chrome_c.json");
+    let empty = tmp.join("inferprobe_diff_empty.json");
+    let bad = tmp.join("inferprobe_diff_bad.json");
+    std::fs::write(&base, r#"{"traceEvents":[{"name":"beta","cat":"c","ph":"X","ts":0,"dur":2000},{"name":"alpha","cat":"c","ph":"X","ts":2000,"dur":5000}]}"#).unwrap();
+    std::fs::write(&cand, r#"{"traceEvents":[{"name":"beta","cat":"c","ph":"X","ts":0,"dur":4000},{"name":"alpha","cat":"c","ph":"X","ts":4000,"dur":3000}]}"#).unwrap();
+    std::fs::write(&empty, r#"{"spans":[]}"#).unwrap();
+    std::fs::write(&bad, "{bad").unwrap();
+
+    let out = Command::new(bin)
+        .args([
+            "diff-traces",
+            base.to_str().unwrap(),
+            cand.to_str().unwrap(),
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let json = String::from_utf8_lossy(&out.stdout);
+    let pos_a = json.find("\"rank\":1,\"name\":\"alpha\"").unwrap();
+    let pos_b = json.find("\"rank\":2,\"name\":\"beta\"").unwrap();
+    assert!(
+        pos_a < pos_b
+            && json.contains("\"delta_ms\":-2.000")
+            && json.contains("\"delta_ms\":2.000")
+    );
+
+    for bad_args in [
+        &[
+            "diff-traces",
+            "missing_base_22.json",
+            cand.to_str().unwrap(),
+        ][..],
+        &[
+            "diff-traces",
+            base.to_str().unwrap(),
+            "missing_cand_22.json",
+        ],
+        &[
+            "diff-traces",
+            empty.to_str().unwrap(),
+            cand.to_str().unwrap(),
+        ],
+        &[
+            "diff-traces",
+            base.to_str().unwrap(),
+            empty.to_str().unwrap(),
+        ],
+        &["diff-traces", bad.to_str().unwrap(), cand.to_str().unwrap()],
+        &[
+            "diff-traces",
+            base.to_str().unwrap(),
+            cand.to_str().unwrap(),
+            "--limit",
+            "0",
+        ],
+        &[
+            "diff-traces",
+            base.to_str().unwrap(),
+            cand.to_str().unwrap(),
+            "--bogus",
+        ],
+    ] {
+        assert_eq!(
+            Command::new(bin).args(bad_args).status().unwrap().code(),
+            Some(1)
+        );
+    }
+    let _ = [base, cand, empty, bad]
+        .iter()
+        .map(std::fs::remove_file)
+        .count();
+}
