@@ -9,7 +9,7 @@ Deterministic Edge AI, GPU & Pipeline Profiler with Latency Percentiles, Memory 
 - **Structured Tracing**: Pipeline stage spans with Chrome Trace Event format export (`chrome://tracing` or Perfetto).
 - **CI Regression Gate**: Automated pass/fail policy evaluation comparing baseline and current run metrics.
 - **Wave 2 Telemetry & Reporting**: Zero-dep NDJSON span ingestion, HTML/SVG flamegraphs & latency dashboards, host/GPU telemetry, and subprocess benchmarking.
-- **CLI Suite**: Easy-to-use subcommands: `bench`, `compare`, `diff-traces`, `export-csv`, `filter-trace`, `group-by`, `merge-traces`, `budget`, `check-memory`, `check-trace`, `inspect`, `report`, `ingest`, `run`, `hw`, `doctor`, `stats`, `summary`, `tail-latency`, `top`, and `hud`.
+- **CLI Suite**: Easy-to-use subcommands: `bench`, `compare`, `diff-traces`, `export-csv`, `filter-trace`, `group-by`, `merge-traces`, `budget`, `check-memory`, `check-trace`, `inspect`, `report`, `ingest`, `run`, `hw`, `doctor`, `stats`, `summary`, `tail-latency`, `top`, `validate`, and `hud`.
 
 ## Workspace Crates
 
@@ -84,6 +84,9 @@ cargo run -p inferprobe-cli -- check-trace trace.json --max-span-ms 5.0 --max-rs
 
 # Gate trace peak RSS and retained memory growth for leak detection
 cargo run -p inferprobe-cli -- check-memory trace.json --max-rss-mb 64 --max-growth-mb 8 --json
+
+# Validate trace JSON or NDJSON schema, span names, and durations
+cargo run -p inferprobe-cli -- validate trace.json --json
 ```
 
 ## Verification
