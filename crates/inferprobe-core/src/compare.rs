@@ -147,7 +147,12 @@ pub fn parse_bench_report(content: &str) -> Result<BenchReportMetrics, String> {
                 p95_ms: sum.p95_us / 1e3,
                 p99_ms: sum.p99_us / 1e3,
                 mean_ms: Some(sum.mean_us / 1e3),
-                rss_kb: None,
+                rss_kb: session
+                    .spans()
+                    .iter()
+                    .map(|s| s.rss_kb)
+                    .filter(|&r| r > 0)
+                    .max(),
             });
         }
     }
@@ -232,7 +237,12 @@ mod tests {
             r#"{"spans":[{"name":"s","stage":"c","start_us":0,"duration_us":2000}]}"#,
         )
         .expect("trace fallback");
-        assert!((tr.p99_ms - 2.0).abs() < 1e-6);
+        assert!((tr.p99_ms - 2.0).abs() < 1e-6 && tr.rss_kb.is_none());
+        let tr_rss = parse_bench_report(
+            r#"{"spans":[{"name":"a","stage":"c","start_us":0,"duration_us":1000,"rss_kb":2048},{"name":"b","stage":"c","start_us":1000,"duration_us":2000,"rss_kb":4096}]}"#,
+        )
+        .expect("trace rss");
+        assert_eq!(tr_rss.rss_kb, Some(4096));
     }
 
     #[test]
