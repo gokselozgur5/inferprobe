@@ -137,6 +137,19 @@ pub(crate) fn parse_nonneg_flag(args: &[String], i: &mut usize, flag: &str) -> R
     Ok(val)
 }
 
+pub(crate) fn set_nonneg_flag(
+    slot: &mut Option<f64>,
+    args: &[String],
+    i: &mut usize,
+    flag: &str,
+) -> Result<(), String> {
+    if slot.is_some() {
+        return Err(format!("duplicate flag '{flag}'"));
+    }
+    *slot = Some(parse_nonneg_flag(args, i, flag)?);
+    Ok(())
+}
+
 pub(crate) fn parse_limit(args: &[String], i: &mut usize) -> Result<usize, String> {
     let raw = args.get(*i + 1).ok_or("--limit requires a value")?;
     let val: usize = raw
