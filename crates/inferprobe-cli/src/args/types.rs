@@ -41,6 +41,8 @@ pub enum CliCommand {
     Hw,
     Hud {
         ticks: Option<usize>,
+        interval_ms: u64,
+        pid: Option<u32>,
         json: bool,
     },
     Help,
