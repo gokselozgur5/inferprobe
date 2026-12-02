@@ -1,5 +1,7 @@
 //! Unified trace overview metrics across latency, memory, and bottleneck spans.
 
+mod format;
+
 use std::collections::BTreeSet;
 
 use crate::histogram::percentile;
