@@ -39,5 +39,9 @@ pub enum CliCommand {
         html_file: Option<String>,
     },
     Hw,
+    Hud {
+        ticks: Option<usize>,
+        json: bool,
+    },
     Help,
 }
