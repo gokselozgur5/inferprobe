@@ -9,7 +9,7 @@ Deterministic Edge AI, GPU & Pipeline Profiler with Latency Percentiles, Memory 
 - **Structured Tracing**: Pipeline stage spans with Chrome Trace Event format export (`chrome://tracing` or Perfetto).
 - **CI Regression Gate**: Automated pass/fail policy evaluation comparing baseline and current run metrics.
 - **Wave 2 Telemetry & Reporting**: Zero-dep NDJSON span ingestion, HTML/SVG flamegraphs & latency dashboards, host/GPU telemetry, and subprocess benchmarking.
-- **CLI Suite**: Easy-to-use subcommands: `bench`, `compare`, `diff-traces`, `export-csv`, `filter-trace`, `group-by`, `merge-traces`, `budget`, `check-memory`, `check-trace`, `inspect`, `report`, `ingest`, `run`, `hw`, `doctor`, `stats`, `top`, and `hud`.
+- **CLI Suite**: Easy-to-use subcommands: `bench`, `compare`, `diff-traces`, `export-csv`, `filter-trace`, `group-by`, `merge-traces`, `budget`, `check-memory`, `check-trace`, `inspect`, `report`, `ingest`, `run`, `hw`, `doctor`, `stats`, `tail-latency`, `top`, and `hud`.
 
 ## Workspace Crates
 
@@ -45,6 +45,9 @@ cargo run -p inferprobe-cli -- top trace.json --limit 5 --json
 
 # Aggregate per-name span statistics sorted by total, count, avg, or max
 cargo run -p inferprobe-cli -- group-by trace.json --sort-by total --limit 10 --json
+
+# Compute per-span-name p50, p95, p99, and max latency percentiles
+cargo run -p inferprobe-cli -- tail-latency trace.json --limit 10 --json
 
 # Diff per-span total durations between baseline and candidate traces
 cargo run -p inferprobe-cli -- diff-traces baseline_trace.json candidate_trace.json --limit 10 --json
