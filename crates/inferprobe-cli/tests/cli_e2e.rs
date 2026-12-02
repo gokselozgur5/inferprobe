@@ -2507,3 +2507,49 @@ fn test_cli_cardinality_pass_breach_json_and_help() {
         .contains("inferprobe cardinality <trace.json> [--max-unique N] [--limit M] [--json]"));
     let _ = std::fs::remove_file(&trace);
 }
+
+#[test]
+fn test_cli_cardinality_ndjson_chrome_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let f = ["in.ndjson", "ch.json", "em.json", "bad.json"]
+        .map(|n| tmp.join(format!("inferprobe_card_err_{n}")));
+    let payloads = [
+        "{\"name\":\"prep\",\"stage\":\"in\",\"start_us\":0,\"duration_us\":500}\n{\"name\":\"infer\",\"stage\":\"gpu\",\"start_us\":500,\"duration_us\":500}\n{\"name\":\"infer\",\"stage\":\"gpu\",\"start_us\":1000,\"duration_us\":500}\n",
+        r#"{"traceEvents":[{"name":"a","cat":"c","ph":"X","ts":200,"dur":100},{"name":"b","cat":"c","ph":"X","ts":300,"dur":100},{"name":"b","cat":"c","ph":"X","ts":400,"dur":100}]}"#,
+        r#"{"spans":[]}"#,
+        "{bad",
+    ];
+    for (p, s) in f.iter().zip(payloads) {
+        std::fs::write(p, s).unwrap();
+    }
+    let p: Vec<_> = f.iter().map(|x| x.to_str().unwrap()).collect();
+    let run = |a: &[&str]| Command::new(bin).args(a).output().unwrap();
+
+    let nd = run(&["cardinality", p[0], "--max-unique", "2", "--json"]);
+    assert!(
+        nd.status.success()
+            && String::from_utf8_lossy(&nd.stdout)
+                .contains("\"passed\":true,\"total_spans\":3,\"unique_names\":2,\"max_unique\":2,\"limit\":10")
+    );
+
+    let ch = run(&["cardinality", p[1], "--json"]);
+    assert!(
+        ch.status.success()
+            && String::from_utf8_lossy(&ch.stdout)
+                .contains("\"passed\":true,\"total_spans\":3,\"unique_names\":2,\"max_unique\":null,\"limit\":10")
+    );
+
+    for bad in [
+        &["cardinality"][..],
+        &["cardinality", "missing_card_58.json"],
+        &["cardinality", p[2]],
+        &["cardinality", p[3]],
+        &["cardinality", p[0], "--max-unique", "0"],
+        &["cardinality", p[0], "--limit", "0"],
+        &["cardinality", p[0], "--bogus"],
+    ] {
+        assert_eq!(run(bad).status.code(), Some(1));
+    }
+    let _ = f.iter().map(std::fs::remove_file).count();
+}
