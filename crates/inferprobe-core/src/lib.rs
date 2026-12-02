@@ -23,7 +23,7 @@ pub use budget::{evaluate_budget, BudgetCheck, BudgetPolicy, BudgetReport};
 pub use compare::{
     compare_reports, parse_bench_report, BenchReportMetrics, ComparePolicy, CompareReport,
 };
-pub use diff_traces::{SpanDiffEntry, TraceDiffReport};
+pub use diff_traces::{diff_traces, SpanDiffEntry, TraceDiffReport};
 pub use doctor::{
     collect_doctor_report, evaluate_doctor_checks, evaluate_gpu_check, CheckStatus, DoctorCheck,
     DoctorReport, GpuToolProbe,
