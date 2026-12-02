@@ -54,6 +54,10 @@ fn test_parse_latency_samples_valid_formats_and_buckets() {
     assert_eq!(obj, vec![2.0, 4.0, 6.0, 8.0]);
     let buckets = build_histogram_buckets(&[0.0, 1.0, 2.0, 3.0]).expect("buckets");
     assert_eq!(buckets.iter().map(|b| b.count).sum::<usize>(), 4);
+    let custom = build_histogram_buckets_with_bins(&[0.0, 1.0, 4.0], 4).expect("custom bins");
+    assert_eq!(custom.len(), 4);
+    assert_eq!(custom.iter().map(|b| b.count).sum::<usize>(), 3);
+    assert!(build_histogram_buckets_with_bins(&[1.0, 2.0], 0).is_err());
 }
 
 #[test]

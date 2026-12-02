@@ -6,7 +6,7 @@ mod parser;
 #[cfg(test)]
 mod tests;
 
-pub use buckets::build_histogram_buckets;
+pub use buckets::{build_histogram_buckets, build_histogram_buckets_with_bins};
 pub use format::format_ascii_histogram;
 pub use parser::parse_latency_samples;
 

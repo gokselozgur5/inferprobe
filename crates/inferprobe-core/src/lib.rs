@@ -77,8 +77,8 @@ pub use sample::{format_sampled_spans_json, sample_spans, SampleReport};
 pub use slice_trace::{format_sliced_spans_json, slice_trace, SlicePolicy, SliceTraceReport};
 pub use sort_trace::{format_sorted_spans_json, sort_spans, SortTraceReport};
 pub use stats::{
-    build_histogram_buckets, compute_latency_stats, format_ascii_histogram, parse_latency_samples,
-    HistogramBucket, LatencyStats,
+    build_histogram_buckets, build_histogram_buckets_with_bins, compute_latency_stats,
+    format_ascii_histogram, parse_latency_samples, HistogramBucket, LatencyStats,
 };
 pub use subproc::run_subprocess_benchmark;
 pub use summary::{summarize_trace, TraceSummaryReport};
