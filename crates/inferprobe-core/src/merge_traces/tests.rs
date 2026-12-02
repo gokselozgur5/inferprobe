@@ -53,3 +53,28 @@ fn test_merge_traces_validation_and_deterministic_sort() {
     let one_empty = merge_traces(&[vec![], vec![span("only", "in", 5, 10, "cpu", 64)]]).unwrap();
     assert_eq!(one_empty.len(), 1);
 }
+
+#[test]
+fn test_merge_traces_formatters_and_round_trip() {
+    let spans = merge_traces(&[
+        vec![span("prep", "in", 10, 1500, "cpu", 2048)],
+        vec![span("infer", "gpu", 1510, 2500, "gpu:0", 8192)],
+    ])
+    .unwrap();
+    let json_arr = format_merged_spans_json(&spans);
+    assert!(json_arr.starts_with('[') && json_arr.ends_with(']'));
+    assert!(json_arr.contains("\"duration_us\":2500,\"device\":\"gpu:0\",\"rss_kb\":8192"));
+
+    let parsed = crate::ndjson::parse_trace_json_or_ndjson(&json_arr).expect("round-trip array");
+    assert_eq!(parsed.spans(), spans.as_slice());
+
+    let rep = summarize_merged_traces(2, &spans, Some("out.json"));
+    let rep_json = rep.to_json();
+    assert!(rep_json.contains("\"input_traces\":2,\"total_spans\":2"));
+    assert!(rep_json.contains("\"total_duration_ms\":4.000,\"peak_rss_kb\":8192"));
+    assert!(rep_json.contains("\"min_start_us\":10,\"max_end_us\":4010,\"out_file\":\"out.json\""));
+
+    let text = rep.to_text();
+    assert!(text.contains("inferprobe merge-traces (inputs=2, spans=2, total_duration_ms=4.000, peak_rss_kb=8192, out=out.json)"));
+    assert!(text.contains("TIME WINDOW: 10us..4010us (2 spans merged)"));
+}
