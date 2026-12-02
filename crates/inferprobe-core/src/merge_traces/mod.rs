@@ -1,5 +1,9 @@
 //! Deterministic multi-trace span merger and summary builder.
 
+mod format;
+
+pub use format::format_merged_spans_json;
+
 use crate::trace::Span;
 
 /// Aggregated summary metrics for a merged trace operation.
