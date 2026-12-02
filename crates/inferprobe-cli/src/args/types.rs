@@ -1,5 +1,6 @@
 //! CLI command enumeration definitions.
 
+use super::parse_budget::BudgetArgs;
 use super::parse_compare::CompareArgs;
 
 #[derive(Debug, PartialEq)]
@@ -16,6 +17,7 @@ pub enum CliCommand {
         max_p99_ms: Option<f64>,
         json: bool,
     },
+    Budget(BudgetArgs),
     Compare(CompareArgs),
     Inspect {
         file: String,

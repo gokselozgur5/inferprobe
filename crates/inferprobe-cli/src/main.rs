@@ -1,5 +1,6 @@
 mod args;
 mod cmd_bench;
+mod cmd_budget;
 mod cmd_compare;
 mod cmd_doctor;
 mod cmd_hud;
@@ -17,6 +18,7 @@ use std::process;
 
 use args::{parse_cli_args, CliCommand};
 use cmd_bench::exec_bench_cmd;
+use cmd_budget::exec_budget;
 use cmd_compare::{exec_compare_with_policy, parse_key};
 use cmd_doctor::exec_doctor;
 use cmd_hud::exec_hud;
@@ -47,6 +49,7 @@ fn main() {
         }) => {
             exec_bench_cmd(&cmd, &args, runs, max_p99_ms, json);
         }
+        Ok(CliCommand::Budget(opts)) => exec_budget(&opts),
         Ok(CliCommand::Compare(opts)) => {
             exec_compare_with_policy(
                 &opts.baseline_file,
@@ -94,6 +97,9 @@ fn print_usage() {
     println!("Usage:");
     println!("  inferprobe bench [--iterations N] [--out FILE] [--chrome-trace FILE]");
     println!("  inferprobe bench --runs <N> [--max-p99-ms <MS>] [--json] -- <cmd...>");
+    println!(
+        "  inferprobe budget <report.json> [--max-p50-ms X] [--max-p95-ms Y] [--max-p99-ms Z] [--max-rss-mb M] [--json]"
+    );
     println!(
         "  inferprobe compare <baseline.json> <candidate.json> [--max-regression-pct P] [--json]"
     );

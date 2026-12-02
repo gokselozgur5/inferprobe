@@ -1,5 +1,6 @@
 //! Main CLI argument router.
 
+pub mod parse_budget;
 pub mod parse_compare;
 pub mod parse_doctor;
 pub mod parse_hud;
@@ -10,6 +11,7 @@ pub mod types;
 
 pub use types::CliCommand;
 
+use parse_budget::parse_budget;
 use parse_compare::parse_compare;
 use parse_doctor::parse_doctor;
 use parse_hud::parse_hud;
@@ -23,6 +25,7 @@ pub fn parse_cli_args(args: &[String]) -> Result<CliCommand, String> {
     }
     match args[1].as_str() {
         "bench" => parse_bench(&args[2..]),
+        "budget" => parse_budget(&args[2..]).map(CliCommand::Budget),
         "compare" => parse_compare(&args[2..]).map(CliCommand::Compare),
         "inspect" => parse_inspect(&args[2..]),
         "report" => parse_report(&args[2..]),
