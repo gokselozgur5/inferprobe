@@ -1,6 +1,7 @@
 mod args;
 mod cmd_bench;
 mod cmd_budget;
+mod cmd_check_memory;
 mod cmd_check_trace;
 mod cmd_compare;
 mod cmd_diff_traces;
@@ -25,6 +26,7 @@ use std::process;
 use args::{parse_cli_args, CliCommand};
 use cmd_bench::exec_bench_cmd;
 use cmd_budget::exec_budget;
+use cmd_check_memory::exec_check_memory;
 use cmd_check_trace::exec_check_trace;
 use cmd_compare::{exec_compare_with_policy, parse_key};
 use cmd_diff_traces::exec_diff_traces;
@@ -62,6 +64,7 @@ fn main() {
             exec_bench_cmd(&cmd, &args, runs, max_p99_ms, json);
         }
         Ok(CliCommand::Budget(opts)) => exec_budget(&opts),
+        Ok(CliCommand::CheckMemory(opts)) => exec_check_memory(&opts),
         Ok(CliCommand::CheckTrace(opts)) => exec_check_trace(&opts),
         Ok(CliCommand::Compare(opts)) => {
             exec_compare_with_policy(
@@ -117,6 +120,9 @@ fn print_usage() {
     println!("  inferprobe bench --runs <N> [--max-p99-ms <MS>] [--json] -- <cmd...>");
     println!(
         "  inferprobe budget <report.json> [--max-p50-ms X] [--max-p95-ms Y] [--max-p99-ms Z] [--max-rss-mb M] [--json]"
+    );
+    println!(
+        "  inferprobe check-memory <trace.json> [--max-rss-mb M] [--max-growth-mb G] [--json]"
     );
     println!("  inferprobe check-trace <trace.json> [--max-span-ms X] [--max-rss-mb M] [--json]");
     println!(
