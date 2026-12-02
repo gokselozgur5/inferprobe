@@ -1,5 +1,7 @@
 //! Per-span-name regression gating across baseline and candidate traces.
 
+mod format;
+
 use crate::diff_traces::diff_traces;
 use crate::trace::Span;
 
