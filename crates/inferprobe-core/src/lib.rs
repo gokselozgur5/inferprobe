@@ -19,8 +19,8 @@ pub use compare::{
     compare_reports, parse_bench_report, BenchReportMetrics, ComparePolicy, CompareReport,
 };
 pub use doctor::{
-    evaluate_doctor_checks, evaluate_gpu_check, CheckStatus, DoctorCheck, DoctorReport,
-    GpuToolProbe,
+    collect_doctor_report, evaluate_doctor_checks, evaluate_gpu_check, CheckStatus, DoctorCheck,
+    DoctorReport, GpuToolProbe,
 };
 pub use flamegraph::{escape_html, render_html_report};
 pub use gate::{evaluate_regression, RegressionPolicy, RegressionReport};
