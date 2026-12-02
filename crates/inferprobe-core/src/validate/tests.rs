@@ -43,3 +43,31 @@ fn test_validate_trace_rejects_empty_malformed_names_and_durations() {
     assert!(is_valid_duration_ms(0.0) && !is_valid_duration_ms(-0.1));
     assert!(!is_valid_duration_ms(f64::NAN) && !is_valid_duration_ms(f64::INFINITY));
 }
+
+#[test]
+fn test_validate_report_formatters_and_escaping() {
+    let ok =
+        validate_trace(r#"{"spans":[{"name":"a","stage":"s","start_us":0,"duration_us":10}]}"#);
+    assert_eq!(
+        ok.to_json(),
+        "{\"valid\":true,\"span_count\":1,\"unique_names\":1,\"error\":null}"
+    );
+    assert_eq!(
+        ok.to_text(),
+        "inferprobe validate (spans=1, unique_names=1)\nSTATUS: VALID\n"
+    );
+
+    let err = ValidateReport {
+        valid: false,
+        span_count: 2,
+        unique_names: 1,
+        error: Some("bad \"quote\"\nline".into()),
+    };
+    assert_eq!(
+        err.to_json(),
+        "{\"valid\":false,\"span_count\":2,\"unique_names\":1,\"error\":\"bad \\\"quote\\\"\\nline\"}"
+    );
+    let txt = err.to_text();
+    assert!(txt.contains("inferprobe validate (spans=2, unique_names=1)"));
+    assert!(txt.contains("error: bad \"quote\"\nline") && txt.contains("STATUS: INVALID"));
+}
