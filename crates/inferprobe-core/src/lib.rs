@@ -14,6 +14,7 @@ pub mod sys_telemetry;
 pub mod telemetry;
 pub mod trace;
 
+pub use compare::{parse_bench_report, BenchReportMetrics, ComparePolicy, CompareReport};
 pub use flamegraph::{escape_html, render_html_report};
 pub use gate::{evaluate_regression, RegressionPolicy, RegressionReport};
 pub use histogram::{LatencyHistogram, LatencySummary};
