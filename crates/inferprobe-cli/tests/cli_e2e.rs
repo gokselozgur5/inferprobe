@@ -520,3 +520,62 @@ fn test_cli_top_tie_break_chrome_and_errors() {
         .map(std::fs::remove_file)
         .count();
 }
+
+#[test]
+fn test_cli_diff_traces_text_json_ndjson_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let base = tmp.join("inferprobe_diff_base.json");
+    let cand = tmp.join("inferprobe_diff_cand.ndjson");
+    std::fs::write(
+        &base,
+        r#"{"spans":[{"name":"matmul","stage":"gpu","start_us":0,"duration_us":2000},{"name":"matmul","stage":"gpu","start_us":2000,"duration_us":4000},{"name":"prep","stage":"in","start_us":6000,"duration_us":1000}]}"#,
+    )
+    .unwrap();
+    std::fs::write(
+        &cand,
+        "{\"name\":\"matmul\",\"stage\":\"gpu\",\"start_us\":0,\"duration_us\":9000}\n{\"name\":\"post\",\"stage\":\"out\",\"start_us\":9000,\"duration_us\":2000}\n",
+    )
+    .unwrap();
+
+    let text_out = Command::new(bin)
+        .args([
+            "diff-traces",
+            base.to_str().unwrap(),
+            cand.to_str().unwrap(),
+            "--limit",
+            "2",
+        ])
+        .output()
+        .unwrap();
+    assert!(text_out.status.success());
+    let text = String::from_utf8_lossy(&text_out.stdout);
+    assert!(text.contains("inferprobe diff-traces (showing 2/3 span names, baseline=7.000ms [3 spans] -> candidate=11.000ms [2 spans], delta=+4.000ms (+57.14%))"));
+    assert!(
+        text.contains("#1     +3.000ms (+50.00%) matmul [base=6.000ms (2x), cand=9.000ms (1x)]")
+    );
+    assert!(text.contains("#2     +2.000ms (    n/a) post [base=0.000ms (0x), cand=2.000ms (1x)]"));
+    assert!(!text.contains("#3"));
+
+    let json_out = Command::new(bin)
+        .args([
+            "diff-traces",
+            base.to_str().unwrap(),
+            cand.to_str().unwrap(),
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(json_out.status.success());
+    let json = String::from_utf8_lossy(&json_out.stdout);
+    assert!(json.contains(
+        "\"baseline_spans\":3,\"candidate_spans\":2,\"unique_span_names\":3,\"limit\":10"
+    ));
+    assert!(json.contains("\"name\":\"matmul\",\"baseline_ms\":6.000,\"candidate_ms\":9.000,\"delta_ms\":3.000,\"delta_pct\":50.00"));
+    assert!(json.contains("\"name\":\"post\"") && json.contains("\"delta_pct\":null"));
+
+    let help = Command::new(bin).arg("--help").output().unwrap();
+    assert!(String::from_utf8_lossy(&help.stdout)
+        .contains("inferprobe diff-traces <baseline.json> <candidate.json> [--limit N] [--json]"));
+    let _ = [base, cand].iter().map(std::fs::remove_file).count();
+}
