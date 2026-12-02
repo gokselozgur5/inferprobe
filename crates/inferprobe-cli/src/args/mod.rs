@@ -316,6 +316,29 @@ pub(crate) fn parse_input_json_args(
     Ok((file, json))
 }
 
+pub(crate) fn parse_trace_nonneg_args(
+    args: &[String],
+    cmd: &str,
+    flag: &str,
+) -> Result<(String, f64, bool), String> {
+    let (mut trace, mut val, mut json, mut i) = (None, None, false, 0);
+    while i < args.len() {
+        match args[i].as_str() {
+            a if a == flag => set_nonneg_flag(&mut val, args, &mut i, flag)?,
+            "--json" if json => return Err("duplicate flag '--json'".into()),
+            "--json" => (json, i) = (true, i + 1),
+            other if other.starts_with('-') => return Err(format!("unknown {cmd} flag '{other}'")),
+            p if trace.is_some() => return Err(format!("unexpected {cmd} argument '{p}'")),
+            p => (trace, i) = (Some(p.to_string()), i + 1),
+        }
+    }
+    Ok((
+        trace.ok_or_else(|| format!("{cmd} requires <trace.json>"))?,
+        val.ok_or_else(|| format!("{cmd} requires {flag} <X>"))?,
+        json,
+    ))
+}
+
 pub(crate) fn parse_out_flag(
     slot: &mut Option<String>,
     args: &[String],
