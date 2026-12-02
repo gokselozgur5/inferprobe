@@ -11,6 +11,7 @@ mod cmd_doctor;
 mod cmd_export_csv;
 mod cmd_filter_trace;
 mod cmd_flame_fold;
+mod cmd_gaps;
 mod cmd_group_by;
 mod cmd_hud;
 mod cmd_hw;
@@ -46,6 +47,7 @@ use cmd_doctor::exec_doctor;
 use cmd_export_csv::exec_export_csv;
 use cmd_filter_trace::exec_filter_trace;
 use cmd_flame_fold::exec_flame_fold;
+use cmd_gaps::exec_gaps;
 use cmd_group_by::exec_group_by;
 use cmd_hud::exec_hud;
 use cmd_hw::exec_hw;
@@ -100,6 +102,7 @@ fn main() {
         Ok(CliCommand::ExportCsv(opts)) => exec_export_csv(&opts),
         Ok(CliCommand::FilterTrace(opts)) => exec_filter_trace(&opts),
         Ok(CliCommand::FlameFold(opts)) => exec_flame_fold(&opts),
+        Ok(CliCommand::Gaps(opts)) => exec_gaps(&opts),
         Ok(CliCommand::GroupBy(opts)) => exec_group_by(&opts),
         Ok(CliCommand::Inspect { file }) => exec_inspect(&file),
         Ok(CliCommand::MergeTraces(opts)) => exec_merge_traces(&opts),
@@ -168,6 +171,7 @@ fn print_usage() {
         "  inferprobe filter-trace <trace.json> [--min-ms X] [--name-contains S] [--out <path>] [--json]"
     );
     println!("  inferprobe flame-fold <trace.json> [--out <path.folded>]");
+    println!("  inferprobe gaps <trace.json> [--min-gap-ms X] [--limit N] [--json]");
     println!(
         "  inferprobe group-by <trace.json> [--sort-by total|count|avg|max] [--limit N] [--json]"
     );
