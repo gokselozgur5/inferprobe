@@ -860,3 +860,71 @@ fn test_cli_merge_traces_out_json_summary_and_help() {
     ));
     let _ = [t1, t2, out].iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_merge_traces_multi_inputs_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let chrome = tmp.join("inferprobe_merge_chrome.json");
+    let spans = tmp.join("inferprobe_merge_spans.json");
+    let empty = tmp.join("inferprobe_merge_empty.json");
+    let bad = tmp.join("inferprobe_merge_bad.json");
+    let out = tmp.join("inferprobe_merge_multi.json");
+    std::fs::write(&chrome, r#"{"traceEvents":[{"name":"zeta","cat":"c","ph":"X","ts":100,"dur":2000,"args":{"device":"gpu:1","rss_kb":2048}}]}"#).unwrap();
+    std::fs::write(&spans, r#"{"spans":[{"name":"alpha","stage":"in","start_us":100,"duration_us":3000,"rss_kb":4096}]}"#).unwrap();
+    std::fs::write(&empty, r#"{"spans":[]}"#).unwrap();
+    std::fs::write(&bad, "{bad").unwrap();
+
+    let text_out = Command::new(bin)
+        .args([
+            "merge-traces",
+            chrome.to_str().unwrap(),
+            spans.to_str().unwrap(),
+            empty.to_str().unwrap(),
+            "--out",
+            out.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(text_out.status.success());
+    assert!(String::from_utf8_lossy(&text_out.stdout).contains("inputs=3, spans=2"));
+    let merged = std::fs::read_to_string(&out).unwrap();
+    assert!(merged.find("\"name\":\"alpha\"").unwrap() < merged.find("\"name\":\"zeta\"").unwrap());
+
+    let top_res = Command::new(bin)
+        .args(["top", out.to_str().unwrap(), "--json"])
+        .output()
+        .unwrap();
+    assert!(top_res.status.success());
+    assert!(String::from_utf8_lossy(&top_res.stdout).contains("\"total_spans\":2"));
+
+    for bad_args in [
+        &["merge-traces", chrome.to_str().unwrap()][..],
+        &["merge-traces", chrome.to_str().unwrap(), "missing_26.json"],
+        &[
+            "merge-traces",
+            empty.to_str().unwrap(),
+            empty.to_str().unwrap(),
+        ],
+        &[
+            "merge-traces",
+            chrome.to_str().unwrap(),
+            bad.to_str().unwrap(),
+        ],
+        &[
+            "merge-traces",
+            chrome.to_str().unwrap(),
+            spans.to_str().unwrap(),
+            "--bogus",
+        ],
+    ] {
+        assert_eq!(
+            Command::new(bin).args(bad_args).status().unwrap().code(),
+            Some(1)
+        );
+    }
+    let _ = [chrome, spans, empty, bad, out]
+        .iter()
+        .map(std::fs::remove_file)
+        .count();
+}
