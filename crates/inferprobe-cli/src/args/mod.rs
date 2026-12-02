@@ -212,3 +212,22 @@ pub(crate) fn parse_trace_limit_args(
     let trace_file = trace_file.ok_or_else(|| format!("{cmd} requires <trace.json>"))?;
     Ok((trace_file, limit.unwrap_or(10), json))
 }
+
+pub(crate) fn parse_input_json_args(
+    args: &[String],
+    cmd: &str,
+    placeholder: &str,
+) -> Result<(String, bool), String> {
+    let (mut file, mut json) = (None, false);
+    for arg in args {
+        match arg.as_str() {
+            "--json" if json => return Err("duplicate flag '--json'".into()),
+            "--json" => json = true,
+            other if other.starts_with('-') => return Err(format!("unknown {cmd} flag '{other}'")),
+            path if file.is_some() => return Err(format!("unexpected {cmd} argument '{path}'")),
+            path => file = Some(path.to_string()),
+        }
+    }
+    let file = file.ok_or_else(|| format!("{cmd} requires {placeholder}"))?;
+    Ok((file, json))
+}
