@@ -2,6 +2,7 @@
 
 use super::parse_budget::BudgetArgs;
 use super::parse_cardinality::CardinalityArgs;
+use super::parse_check_count::CheckCountArgs;
 use super::parse_check_diff::CheckDiffArgs;
 use super::parse_check_gap::CheckGapArgs;
 use super::parse_check_memory::CheckMemoryArgs;
@@ -46,6 +47,7 @@ pub enum CliCommand {
     },
     Budget(BudgetArgs),
     Cardinality(CardinalityArgs),
+    CheckCount(CheckCountArgs),
     CheckDiff(CheckDiffArgs),
     CheckGap(CheckGapArgs),
     CheckMemory(CheckMemoryArgs),

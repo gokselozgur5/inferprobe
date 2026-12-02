@@ -2,6 +2,7 @@ mod args;
 mod cmd_bench;
 mod cmd_budget;
 mod cmd_cardinality;
+mod cmd_check_count;
 mod cmd_check_diff;
 mod cmd_check_gap;
 mod cmd_check_memory;
@@ -47,6 +48,7 @@ use args::{parse_cli_args, CliCommand};
 use cmd_bench::exec_bench_cmd;
 use cmd_budget::exec_budget;
 use cmd_cardinality::exec_cardinality;
+use cmd_check_count::exec_check_count;
 use cmd_check_diff::exec_check_diff;
 use cmd_check_gap::exec_check_gap;
 use cmd_check_memory::exec_check_memory;
@@ -105,6 +107,7 @@ fn main() {
         }
         Ok(CliCommand::Budget(opts)) => exec_budget(&opts),
         Ok(CliCommand::Cardinality(opts)) => exec_cardinality(&opts),
+        Ok(CliCommand::CheckCount(opts)) => exec_check_count(&opts),
         Ok(CliCommand::CheckDiff(opts)) => exec_check_diff(&opts),
         Ok(CliCommand::CheckGap(opts)) => exec_check_gap(&opts),
         Ok(CliCommand::CheckMemory(opts)) => exec_check_memory(&opts),
@@ -182,6 +185,7 @@ fn print_usage() {
         "  inferprobe budget <report.json> [--max-p50-ms X] [--max-p95-ms Y] [--max-p99-ms Z] [--max-rss-mb M] [--json]"
     );
     println!("  inferprobe cardinality <trace.json> [--max-unique N] [--limit M] [--json]");
+    println!("  inferprobe check-count <trace.json> [--min N] [--max M] [--json]");
     println!(
         "  inferprobe check-diff <baseline.json> <candidate.json> [--max-regression-pct P] [--json]"
     );

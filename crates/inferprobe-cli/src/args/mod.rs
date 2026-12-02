@@ -2,6 +2,7 @@
 
 pub mod parse_budget;
 pub mod parse_cardinality;
+pub mod parse_check_count;
 pub mod parse_check_diff;
 pub mod parse_check_gap;
 pub mod parse_check_memory;
@@ -40,6 +41,7 @@ pub use types::CliCommand;
 
 use parse_budget::parse_budget;
 use parse_cardinality::parse_cardinality;
+use parse_check_count::parse_check_count;
 use parse_check_diff::parse_check_diff;
 use parse_check_gap::parse_check_gap;
 use parse_check_memory::parse_check_memory;
@@ -81,6 +83,7 @@ pub fn parse_cli_args(args: &[String]) -> Result<CliCommand, String> {
         "bench" => parse_bench(&args[2..]),
         "budget" => parse_budget(&args[2..]).map(CliCommand::Budget),
         "cardinality" => parse_cardinality(&args[2..]).map(CliCommand::Cardinality),
+        "check-count" => parse_check_count(&args[2..]).map(CliCommand::CheckCount),
         "check-diff" => parse_check_diff(&args[2..]).map(CliCommand::CheckDiff),
         "check-gap" => parse_check_gap(&args[2..]).map(CliCommand::CheckGap),
         "check-memory" => parse_check_memory(&args[2..]).map(CliCommand::CheckMemory),
