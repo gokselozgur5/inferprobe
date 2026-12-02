@@ -28,3 +28,14 @@ pub fn collect_system_telemetry(
         (s, None)
     }
 }
+
+/// Captures initial CPU/process tick baselines on Linux when supported.
+pub fn seed_telemetry_baselines(pid: u32) -> (Option<(u64, u64)>, Option<u64>) {
+    #[cfg(target_os = "linux")]
+    return super::linux_collect::seed_linux_baselines(pid);
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = pid;
+        (None, None)
+    }
+}
