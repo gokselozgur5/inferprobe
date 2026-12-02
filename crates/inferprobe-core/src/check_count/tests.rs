@@ -35,3 +35,38 @@ fn test_check_span_count_validation_and_bounds() {
             .passed
     );
 }
+
+#[test]
+fn test_check_count_report_json_and_text_formatters() {
+    let both = check_span_count(&spans(3), Some(2), Some(5)).unwrap();
+    assert_eq!(
+        both.to_json(),
+        r#"{"passed":true,"span_count":3,"min_count":2,"max_count":5}"#
+    );
+    let bt = both.to_text();
+    assert!(bt.contains("inferprobe check-count (spans=3, min=2, max=5)"));
+    assert!(bt.contains("STATUS: PASSED (min=2 <= span_count=3 <= max=5)"));
+
+    let min_fail = check_span_count(&spans(1), Some(3), None).unwrap();
+    assert_eq!(
+        min_fail.to_json(),
+        r#"{"passed":false,"span_count":1,"min_count":3,"max_count":null}"#
+    );
+    assert!(min_fail
+        .to_text()
+        .contains("STATUS: FAILED (span_count=1 < min=3)"));
+
+    let max_ok = check_span_count(&spans(2), None, Some(4)).unwrap();
+    assert_eq!(
+        max_ok.to_json(),
+        r#"{"passed":true,"span_count":2,"min_count":null,"max_count":4}"#
+    );
+    assert!(max_ok
+        .to_text()
+        .contains("STATUS: PASSED (span_count=2 <= max=4)"));
+
+    let max_fail = check_span_count(&spans(5), None, Some(4)).unwrap();
+    assert!(max_fail
+        .to_text()
+        .contains("STATUS: FAILED (span_count=5 > max=4)"));
+}
