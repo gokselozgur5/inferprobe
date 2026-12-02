@@ -2,6 +2,7 @@
 
 pub mod parse_budget;
 pub mod parse_compare;
+pub mod parse_diff_traces;
 pub mod parse_doctor;
 pub mod parse_hud;
 pub mod parse_report_ingest;
@@ -14,6 +15,7 @@ pub use types::CliCommand;
 
 use parse_budget::parse_budget;
 use parse_compare::parse_compare;
+use parse_diff_traces::parse_diff_traces;
 use parse_doctor::parse_doctor;
 use parse_hud::parse_hud;
 use parse_report_ingest::{parse_ingest, parse_report};
@@ -29,6 +31,7 @@ pub fn parse_cli_args(args: &[String]) -> Result<CliCommand, String> {
         "bench" => parse_bench(&args[2..]),
         "budget" => parse_budget(&args[2..]).map(CliCommand::Budget),
         "compare" => parse_compare(&args[2..]).map(CliCommand::Compare),
+        "diff-traces" => parse_diff_traces(&args[2..]).map(CliCommand::DiffTraces),
         "inspect" => parse_inspect(&args[2..]),
         "report" => parse_report(&args[2..]),
         "ingest" => parse_ingest(&args[2..]),

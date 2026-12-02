@@ -2,6 +2,7 @@
 
 use super::parse_budget::BudgetArgs;
 use super::parse_compare::CompareArgs;
+use super::parse_diff_traces::DiffTracesArgs;
 use super::parse_top::TopArgs;
 
 #[derive(Debug, PartialEq)]
@@ -20,6 +21,7 @@ pub enum CliCommand {
     },
     Budget(BudgetArgs),
     Compare(CompareArgs),
+    DiffTraces(DiffTracesArgs),
     Inspect {
         file: String,
     },
