@@ -4,11 +4,12 @@ use std::{io::IsTerminal, process, thread, time::Duration};
 
 use inferprobe_core::LiveTelemetrySampler;
 
-use crate::hud_live::format_live_header;
+use crate::hud_live::format_live_hud;
 
 /// Executes `inferprobe hud` for `ticks` cycles (or continuously if `None`).
 pub fn exec_hud(ticks: Option<usize>, interval_ms: u64, pid: Option<u32>, json: bool) {
     let mut sampler = LiveTelemetrySampler::new(pid.unwrap_or_else(process::id));
+    let (mut cpu_hist, mut rss_hist) = (Vec::new(), Vec::new());
     let is_tty = std::io::stdout().is_terminal();
     let mut tick = 0usize;
     loop {
@@ -16,20 +17,15 @@ pub fn exec_hud(ticks: Option<usize>, interval_ms: u64, pid: Option<u32>, json: 
             eprintln!("Error: {}", e);
             process::exit(1);
         });
+        cpu_hist.push(snap.system.cpu_util_pct);
+        rss_hist.push(snap.process.rss_kb as f64);
         if json {
             println!("{}", snap.to_json());
         } else {
             if is_tty && tick > 0 {
                 print!("\x1b[2J\x1b[H");
             }
-            let (s, p) = (&snap.system, &snap.process);
-            print!("{}", format_live_header(&snap, ticks));
-            println!(
-                "[tick {}] cpu={:.1}% rss={}KB",
-                tick + 1,
-                s.cpu_util_pct,
-                p.rss_kb
-            );
+            print!("{}", format_live_hud(&snap, ticks, &cpu_hist, &rss_hist));
         }
         tick += 1;
         if ticks.is_some_and(|max| tick >= max) {
