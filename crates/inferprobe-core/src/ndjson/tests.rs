@@ -69,3 +69,11 @@ fn test_parse_chrome_trace_events() {
     assert_eq!(span.device, "gpu0");
     assert_eq!(span.rss_kb, 64000);
 }
+
+#[test]
+fn test_skip_nested_object_with_strings() {
+    let line = r#"{"extra":{"tag":"a}b"},"name":"op","stage":"s","start_us":0,"duration_us":5}"#;
+    let session = parse_ndjson_spans(line).expect("skip nested strings");
+    assert_eq!(session.len(), 1);
+    assert_eq!(session.spans()[0].name, "op");
+}
