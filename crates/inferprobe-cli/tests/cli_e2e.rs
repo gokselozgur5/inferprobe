@@ -1678,3 +1678,44 @@ fn test_cli_timeline_text_json_ndjson_and_help() {
     );
     let _ = [trace, ndjson].iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_timeline_chrome_zero_wall_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let files =
+        ["chrome", "zero", "empty", "bad"].map(|n| tmp.join(format!("inferprobe_tl_{n}.json")));
+    let payloads = [
+        r#"{"traceEvents":[{"name":"a","cat":"c","ph":"X","ts":1000,"dur":2000},{"name":"b","cat":"c","ph":"X","ts":5000,"dur":1000}]}"#,
+        r#"{"spans":[{"name":"z","stage":"s","start_us":100,"duration_us":0}]}"#,
+        r#"{"spans":[]}"#,
+        "{bad",
+    ];
+    for (p, s) in files.iter().zip(payloads) {
+        std::fs::write(p, s).unwrap();
+    }
+    let ch = files[0].to_str().unwrap();
+    let run = |a: &[&str]| Command::new(bin).args(a).output().unwrap();
+    assert_eq!(
+        String::from_utf8_lossy(&run(&["timeline", ch, "--json"]).stdout).trim(),
+        "{\"span_count\":2,\"min_start_us\":1000,\"max_end_us\":6000,\"wall_clock_ms\":5.000,\"total_span_ms\":3.000,\"concurrency_factor\":0.600}"
+    );
+    let z = run(&["timeline", files[1].to_str().unwrap(), "--json"]);
+    assert!(
+        z.status.success()
+            && String::from_utf8_lossy(&z.stdout).contains("\"concurrency_factor\":0.000")
+    );
+    for bad in [
+        &["timeline"][..],
+        &["timeline", "--json"],
+        &["timeline", "missing_timeline_42.json"],
+        &["timeline", files[2].to_str().unwrap()],
+        &["timeline", files[3].to_str().unwrap()],
+        &["timeline", ch, "--json", "--json"],
+        &["timeline", ch, "--bogus"],
+        &["timeline", ch, "extra.json"],
+    ] {
+        assert_eq!(run(bad).status.code(), Some(1));
+    }
+    let _ = files.iter().map(std::fs::remove_file).count();
+}
