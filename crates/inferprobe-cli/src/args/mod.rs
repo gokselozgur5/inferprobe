@@ -1,5 +1,6 @@
 //! Main CLI argument router.
 
+pub mod parse_compare;
 pub mod parse_hud;
 pub mod parse_report_ingest;
 pub mod parse_run;
@@ -7,6 +8,7 @@ pub mod types;
 
 pub use types::CliCommand;
 
+use parse_compare::parse_compare;
 use parse_hud::parse_hud;
 use parse_report_ingest::{parse_ingest, parse_report};
 use parse_run::parse_run;
@@ -17,7 +19,7 @@ pub fn parse_cli_args(args: &[String]) -> Result<CliCommand, String> {
     }
     match args[1].as_str() {
         "bench" => parse_bench(&args[2..]),
-        "compare" => parse_compare(&args[2..]),
+        "compare" => parse_compare(&args[2..]).map(CliCommand::Compare),
         "inspect" => parse_inspect(&args[2..]),
         "report" => parse_report(&args[2..]),
         "ingest" => parse_ingest(&args[2..]),
@@ -94,35 +96,6 @@ fn parse_bench_cmd(flags: &[String], cmd_parts: &[String]) -> Result<CliCommand,
         runs,
         max_p99_ms,
         json,
-    })
-}
-
-fn parse_compare(args: &[String]) -> Result<CliCommand, String> {
-    if args.len() < 2 {
-        return Err("compare requires <baseline.json> <current.json>".into());
-    }
-    let (baseline_file, current_file) = (args[0].clone(), args[1].clone());
-    let mut max_p99_pct = None;
-    let mut max_mean_pct = None;
-    let mut i = 2;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--max-p99-pct" if i + 1 < args.len() => {
-                max_p99_pct = args[i + 1].parse().ok();
-                i += 2;
-            }
-            "--max-mean-pct" if i + 1 < args.len() => {
-                max_mean_pct = args[i + 1].parse().ok();
-                i += 2;
-            }
-            _ => i += 1,
-        }
-    }
-    Ok(CliCommand::Compare {
-        baseline_file,
-        current_file,
-        max_p99_pct,
-        max_mean_pct,
     })
 }
 
