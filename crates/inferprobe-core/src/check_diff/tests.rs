@@ -62,3 +62,30 @@ fn test_check_diff_flags_and_sorts_regressions_deterministically() {
     );
     assert!((rep.regressions[1].delta_ms - 1.0).abs() < 1e-6);
 }
+
+#[test]
+fn test_check_diff_report_json_and_text_formatting() {
+    let ok = check_diff_regressions(&[span("op", 2_000)], &[span("op", 2_000)], 10.0).unwrap();
+    let ok_json = ok.to_json();
+    assert!(ok_json.contains("\"passed\":true,\"max_regression_pct\":10.00,\"baseline_spans\":1"));
+    assert!(ok_json.contains("\"compared_names\":1,\"regression_count\":0,\"regressions\":[]"));
+    assert!(ok
+        .to_text()
+        .contains("STATUS: PASSED (0/1 span names regressed)"));
+
+    let fail = check_diff_regressions(
+        &[span("op\"q", 2_000), span("ok", 1_000)],
+        &[span("op\"q", 3_000), span("ok", 1_000)],
+        5.0,
+    )
+    .unwrap();
+    let json = fail.to_json();
+    assert!(json.contains("\"passed\":false,\"max_regression_pct\":5.00"));
+    assert!(json.contains("\"compared_names\":2,\"regression_count\":1"));
+    assert!(json.contains("\"name\":\"op\\\"q\",\"baseline_ms\":2.000,\"candidate_ms\":3.000"));
+    assert!(json.contains("\"delta_ms\":1.000,\"regression_pct\":50.00"));
+    let text = fail.to_text();
+    assert!(text
+        .contains("[FAIL] op\"q +50.00% (base=2.000ms [1x] -> cand=3.000ms [1x], delta=+1.000ms)"));
+    assert!(text.contains("STATUS: FAILED (1/2 span names regressed)"));
+}
