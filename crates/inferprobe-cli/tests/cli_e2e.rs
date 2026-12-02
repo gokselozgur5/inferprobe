@@ -2604,3 +2604,45 @@ fn test_cli_check_names_pass_fail_json_and_help() {
     ));
     let _ = std::fs::remove_file(&trace);
 }
+
+#[test]
+fn test_cli_check_names_ndjson_chrome_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let f = ["in.ndjson", "ch.json", "em.json", "bad.json"]
+        .map(|n| tmp.join(format!("inferprobe_cn_err_{n}")));
+    let payloads = [
+        "{\"name\":\"prep\",\"stage\":\"in\",\"start_us\":0,\"duration_us\":500}\n{\"name\":\"tmp_infer\",\"stage\":\"gpu\",\"start_us\":500,\"duration_us\":500}\n",
+        r#"{"traceEvents":[{"name":"a","cat":"c","ph":"X","ts":200,"dur":100},{"name":"debug_b","cat":"c","ph":"X","ts":300,"dur":100}]}"#,
+        r#"{"spans":[]}"#,
+        "{bad",
+    ];
+    for (p, s) in f.iter().zip(payloads) {
+        std::fs::write(p, s).unwrap();
+    }
+    let p: Vec<_> = f.iter().map(|x| x.to_str().unwrap()).collect();
+    let run = |a: &[&str]| Command::new(bin).args(a).output().unwrap();
+
+    let nd = run(&["check-names", p[0], "--forbid", "tmp_", "--json"]);
+    assert_eq!(nd.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&nd.stdout)
+        .contains("\"passed\":false,\"total_spans\":2,\"violation_count\":1"));
+
+    let ch = run(&["check-names", p[1], "--forbid", "unparam", "--json"]);
+    assert!(ch.status.success());
+    assert!(String::from_utf8_lossy(&ch.stdout)
+        .contains("\"passed\":true,\"total_spans\":2,\"violation_count\":0"));
+
+    for bad in [
+        &["check-names"][..],
+        &["check-names", "missing_cn_60.json", "--forbid", "dbg"],
+        &["check-names", p[2], "--forbid", "dbg"],
+        &["check-names", p[3], "--forbid", "dbg"],
+        &["check-names", p[0]],
+        &["check-names", p[0], "--forbid", "   "],
+        &["check-names", p[0], "--forbid", "dbg", "--bogus"],
+    ] {
+        assert_eq!(run(bad).status.code(), Some(1));
+    }
+    let _ = f.iter().map(std::fs::remove_file).count();
+}
