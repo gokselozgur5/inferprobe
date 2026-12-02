@@ -36,6 +36,9 @@ pub enum CliCommand {
         html_file: Option<String>,
     },
     Hw,
+    Doctor {
+        json: bool,
+    },
     Hud {
         ticks: Option<usize>,
         interval_ms: u64,
