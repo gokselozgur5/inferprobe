@@ -1,6 +1,7 @@
 //! Main CLI argument router.
 
 pub mod parse_budget;
+pub mod parse_check_memory;
 pub mod parse_check_trace;
 pub mod parse_compare;
 pub mod parse_diff_traces;
@@ -18,6 +19,7 @@ pub mod types;
 pub use types::CliCommand;
 
 use parse_budget::parse_budget;
+use parse_check_memory::parse_check_memory;
 use parse_check_trace::parse_check_trace;
 use parse_compare::parse_compare;
 use parse_diff_traces::parse_diff_traces;
@@ -38,6 +40,7 @@ pub fn parse_cli_args(args: &[String]) -> Result<CliCommand, String> {
     match args[1].as_str() {
         "bench" => parse_bench(&args[2..]),
         "budget" => parse_budget(&args[2..]).map(CliCommand::Budget),
+        "check-memory" => parse_check_memory(&args[2..]).map(CliCommand::CheckMemory),
         "check-trace" => parse_check_trace(&args[2..]).map(CliCommand::CheckTrace),
         "compare" => parse_compare(&args[2..]).map(CliCommand::Compare),
         "diff-traces" => parse_diff_traces(&args[2..]).map(CliCommand::DiffTraces),
