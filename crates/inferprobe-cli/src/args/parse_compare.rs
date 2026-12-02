@@ -83,3 +83,48 @@ pub fn parse_compare(args: &[String]) -> Result<CompareArgs, String> {
         json,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn s(items: &[&str]) -> Vec<String> {
+        items.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn test_parse_compare_valid_and_defaults() {
+        let def = parse_compare(&s(&["a.json", "b.json"])).expect("defaults");
+        assert!(!def.json && def.policy().max_regression_pct == Some(10.0));
+        let custom = parse_compare(&s(&[
+            "--json",
+            "a.json",
+            "--max-regression-pct",
+            "5.5",
+            "b.json",
+        ]))
+        .expect("custom flags");
+        assert!(
+            custom.json && custom.baseline_file == "a.json" && custom.candidate_file == "b.json"
+        );
+        assert_eq!(custom.policy().max_regression_pct, Some(5.5));
+    }
+
+    #[test]
+    fn test_parse_compare_rejects_invalid_inputs() {
+        for bad in [
+            &["a.json"][..],
+            &["a.json", "b.json", "c.json"],
+            &["a.json", "b.json", "--unknown"],
+            &["a.json", "b.json", "--max-regression-pct"],
+            &["a.json", "b.json", "--max-regression-pct", "-1"],
+            &["a.json", "b.json", "--max-regression-pct", "NaN"],
+        ] {
+            assert!(
+                parse_compare(&s(bad)).is_err(),
+                "expected err for {:?}",
+                bad
+            );
+        }
+    }
+}
