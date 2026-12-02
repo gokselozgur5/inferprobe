@@ -1472,3 +1472,40 @@ fn test_cli_tail_latency_chrome_and_errors() {
         .map(std::fs::remove_file)
         .count();
 }
+
+#[test]
+fn test_cli_summary_text_json_ndjson_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let (trace, ndjson) = (
+        tmp.join("inferprobe_summary_trace.json"),
+        tmp.join("inferprobe_summary_spans.ndjson"),
+    );
+    std::fs::write(&trace, r#"{"spans":[{"name":"prep","stage":"in","start_us":0,"duration_us":1000,"rss_kb":2048},{"name":"matmul","stage":"gpu","start_us":1000,"duration_us":2000,"rss_kb":8192},{"name":"matmul","stage":"gpu","start_us":3000,"duration_us":4000,"rss_kb":4096},{"name":"post","stage":"out","start_us":7000,"duration_us":3000,"rss_kb":4096}]}"#).unwrap();
+    std::fs::write(&ndjson, "{\"name\":\"a\",\"stage\":\"s\",\"start_us\":0,\"duration_us\":1000}\n{\"name\":\"b\",\"stage\":\"s\",\"start_us\":1000,\"duration_us\":3000}\n").unwrap();
+
+    let text_out = Command::new(bin)
+        .args(["summary", trace.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(text_out.status.success());
+    let text = String::from_utf8_lossy(&text_out.stdout);
+    assert!(text.contains("inferprobe summary (spans=4, unique_names=3, total=10.000ms)"));
+    assert!(text.contains("latency: p50=2.500ms, p95=3.850ms, p99=3.970ms"));
+    assert!(text.contains("peak_rss: 8192KB") && text.contains("slowest: matmul (4.000ms)"));
+
+    let json_out = Command::new(bin)
+        .args(["summary", ndjson.to_str().unwrap(), "--json"])
+        .output()
+        .unwrap();
+    assert!(json_out.status.success());
+    let json = String::from_utf8_lossy(&json_out.stdout);
+    assert!(json.contains("\"span_count\":2,\"unique_names\":2,\"total_duration_ms\":4.000"));
+    assert!(json.contains("\"p50_ms\":2.000,\"p95_ms\":2.900,\"p99_ms\":2.980,\"peak_rss_kb\":null,\"slowest_span_name\":\"b\",\"slowest_duration_ms\":3.000"));
+
+    let help = Command::new(bin).arg("--help").output().unwrap();
+    assert!(
+        String::from_utf8_lossy(&help.stdout).contains("inferprobe summary <trace.json> [--json]")
+    );
+    let _ = [trace, ndjson].iter().map(std::fs::remove_file).count();
+}
