@@ -1,5 +1,9 @@
 //! Deterministic execution trace span sorter by `(start_us, duration_us, name)`.
 
+mod format;
+
+pub use format::format_sorted_spans_json;
+
 use crate::trace::Span;
 
 /// Summary counts and deterministically sorted spans returned by [`sort_spans`].

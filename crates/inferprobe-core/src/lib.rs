@@ -75,7 +75,7 @@ pub use ndjson::{parse_ndjson_spans, parse_span_line, parse_trace_json_or_ndjson
 pub use rename_spans::{format_renamed_spans_json, rename_span_prefixes, RenameSpansReport};
 pub use sample::{format_sampled_spans_json, sample_spans, SampleReport};
 pub use slice_trace::{format_sliced_spans_json, slice_trace, SlicePolicy, SliceTraceReport};
-pub use sort_trace::{sort_spans, SortTraceReport};
+pub use sort_trace::{format_sorted_spans_json, sort_spans, SortTraceReport};
 pub use stats::{
     build_histogram_buckets, compute_latency_stats, format_ascii_histogram, parse_latency_samples,
     HistogramBucket, LatencyStats,
