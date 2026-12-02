@@ -1,5 +1,7 @@
 //! Monotonic timestamp order gate for execution traces.
 
+mod format;
+
 use crate::trace::Span;
 
 /// Span whose `start_us` decreased relative to the preceding span.
