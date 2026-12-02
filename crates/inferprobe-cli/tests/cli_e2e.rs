@@ -1151,3 +1151,60 @@ fn test_cli_export_csv_ndjson_and_errors() {
         .map(std::fs::remove_file)
         .count();
 }
+
+#[test]
+fn test_cli_check_memory_pass_json_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let trace = tmp.join("inferprobe_mem_pass.json");
+    let ndjson = tmp.join("inferprobe_mem_pass.ndjson");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"prep","stage":"in","start_us":0,"duration_us":1000,"rss_kb":0},{"name":"a","stage":"gpu","start_us":100,"duration_us":1000,"rss_kb":8192},{"name":"b","stage":"gpu","start_us":200,"duration_us":1000,"rss_kb":12288}]}"#,
+    )
+    .unwrap();
+    std::fs::write(
+        &ndjson,
+        "{\"name\":\"s0\",\"stage\":\"gpu\",\"start_us\":0,\"duration_us\":1000,\"rss_kb\":4096}\n{\"name\":\"s1\",\"stage\":\"gpu\",\"start_us\":100,\"duration_us\":1000,\"rss_kb\":6144}\n",
+    )
+    .unwrap();
+
+    let text_out = Command::new(bin)
+        .args([
+            "check-memory",
+            trace.to_str().unwrap(),
+            "--max-rss-mb",
+            "16",
+            "--max-growth-mb",
+            "4",
+        ])
+        .output()
+        .unwrap();
+    assert!(text_out.status.success());
+    let text = String::from_utf8_lossy(&text_out.stdout);
+    assert!(text.contains("inferprobe check-memory (spans=3, measured=2)"));
+    assert!(text.contains("growth=4096KB") && text.contains("STATUS: PASSED (0 violations)"));
+
+    let json_out = Command::new(bin)
+        .args([
+            "check-memory",
+            ndjson.to_str().unwrap(),
+            "--max-growth-mb",
+            "2",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(json_out.status.success());
+    let json = String::from_utf8_lossy(&json_out.stdout);
+    assert!(json.contains("\"passed\":true,\"total_spans\":2,\"measured_spans\":2"));
+    assert!(json.contains(
+        "\"initial_rss_kb\":4096,\"peak_rss_kb\":6144,\"final_rss_kb\":6144,\"growth_kb\":2048"
+    ));
+
+    let help = Command::new(bin).arg("--help").output().unwrap();
+    assert!(String::from_utf8_lossy(&help.stdout).contains(
+        "inferprobe check-memory <trace.json> [--max-rss-mb M] [--max-growth-mb G] [--json]"
+    ));
+    let _ = [trace, ndjson].iter().map(std::fs::remove_file).count();
+}
