@@ -1,11 +1,8 @@
 //! Benchmark report parsing and latency regression comparison.
 
-use std::iter::Peekable;
-use std::str::Chars;
-
 use crate::histogram::LatencyHistogram;
 use crate::ndjson::parse_trace_json_or_ndjson;
-use crate::ndjson::parser_helpers::{parse_json_str, skip_whitespace};
+use crate::ndjson::parser_helpers::{parse_json_nonneg_f64, parse_json_str, skip_whitespace};
 use crate::ndjson::skip::{parse_json_u64, skip_value};
 use crate::trace::escape_json;
 
@@ -207,26 +204,6 @@ fn parse_object_metrics(content: &str) -> Result<Option<BenchReportMetrics>, Str
         }));
     }
     Ok(None)
-}
-
-fn parse_json_nonneg_f64(chars: &mut Peekable<Chars<'_>>) -> Result<f64, String> {
-    skip_whitespace(chars);
-    let mut buf = String::new();
-    while let Some(&c) = chars.peek() {
-        if c.is_ascii_digit() || matches!(c, '.' | 'e' | 'E' | '+' | '-') {
-            buf.push(c);
-            chars.next();
-        } else {
-            break;
-        }
-    }
-    let val: f64 = buf
-        .parse()
-        .map_err(|_| format!("invalid number '{}'", buf))?;
-    if !val.is_finite() || val < 0.0 {
-        return Err(format!("metric must be finite and >= 0, got {}", val));
-    }
-    Ok(val)
 }
 
 #[cfg(test)]
