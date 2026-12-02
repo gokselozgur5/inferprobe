@@ -45,3 +45,59 @@ pub fn parse_merge_traces(args: &[String]) -> Result<MergeTracesArgs, String> {
         json,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::args::{parse_cli_args, CliCommand};
+
+    fn s(items: &[&str]) -> Vec<String> {
+        items.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn test_parse_merge_traces_valid_inputs_and_flags() {
+        let basic = parse_merge_traces(&s(&["a.json", "b.json"])).unwrap();
+        assert_eq!(basic.input_files, s(&["a.json", "b.json"]));
+        assert!(basic.out_file.is_none() && !basic.json);
+
+        let full = parse_cli_args(&s(&[
+            "inferprobe",
+            "merge-traces",
+            "--json",
+            "a.json",
+            "--out",
+            "merged.json",
+            "b.json",
+            "c.ndjson",
+        ]))
+        .unwrap();
+        assert_eq!(
+            full,
+            CliCommand::MergeTraces(MergeTracesArgs {
+                input_files: s(&["a.json", "b.json", "c.ndjson"]),
+                out_file: Some("merged.json".into()),
+                json: true,
+            })
+        );
+    }
+
+    #[test]
+    fn test_parse_merge_traces_rejects_invalid_inputs() {
+        for bad in [
+            &[][..],
+            &["a.json"],
+            &["a.json", "--out", "m.json"],
+            &["a.json", "b.json", "--out"],
+            &["a.json", "b.json", "--out", "--json"],
+            &["a.json", "b.json", "--out", "x", "--out", "y"],
+            &["a.json", "b.json", "--json", "--json"],
+            &["a.json", "b.json", "--bogus"],
+        ] {
+            assert!(
+                parse_merge_traces(&s(bad)).is_err(),
+                "expected err for {bad:?}"
+            );
+        }
+    }
+}
