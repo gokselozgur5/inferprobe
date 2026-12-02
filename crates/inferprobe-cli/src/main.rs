@@ -26,6 +26,7 @@ mod cmd_run;
 mod cmd_sample;
 mod cmd_slice_trace;
 mod cmd_sort_trace;
+mod cmd_span_histogram;
 mod cmd_stats;
 mod cmd_summary;
 mod cmd_tail_latency;
@@ -68,6 +69,7 @@ use cmd_run::exec_run;
 use cmd_sample::exec_sample;
 use cmd_slice_trace::exec_slice_trace;
 use cmd_sort_trace::exec_sort_trace;
+use cmd_span_histogram::exec_span_histogram;
 use cmd_stats::exec_stats;
 use cmd_summary::exec_summary;
 use cmd_tail_latency::exec_tail_latency;
@@ -143,6 +145,7 @@ fn main() {
         Ok(CliCommand::Stats { input_file, json }) => exec_stats(&input_file, json),
         Ok(CliCommand::SliceTrace(opts)) => exec_slice_trace(&opts),
         Ok(CliCommand::SortTrace(opts)) => exec_sort_trace(&opts),
+        Ok(CliCommand::SpanHistogram(opts)) => exec_span_histogram(&opts),
         Ok(CliCommand::Summary(opts)) => exec_summary(&opts),
         Ok(CliCommand::TailLatency(opts)) => exec_tail_latency(&opts),
         Ok(CliCommand::Throughput(opts)) => exec_throughput(&opts),
@@ -216,6 +219,7 @@ fn print_usage() {
         "  inferprobe slice-trace <trace.json> [--start-us S] [--end-us E] [--out <path>] [--json]"
     );
     println!("  inferprobe sort-trace <trace.json> [--out <path>] [--json]");
+    println!("  inferprobe span-histogram <trace.json> --name <span_name> [--bins N] [--json]");
     println!("  inferprobe summary <trace.json> [--json]");
     println!("  inferprobe tail-latency <trace.json> [--limit N] [--json]");
     println!("  inferprobe throughput <trace.json> [--min-ops-sec X] [--json]");
