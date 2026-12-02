@@ -44,3 +44,29 @@ fn test_check_max_idle_gap_validation_and_threshold() {
         (2, 1, 3.0, 2, 2.0)
     );
 }
+
+#[test]
+fn test_check_gap_report_json_and_text_formatters() {
+    let pass = check_max_idle_gap(&[span("a", 0, 500), span("b", 1_000, 500)], 1.0).unwrap();
+    assert_eq!(
+        pass.to_json(),
+        "{\"passed\":true,\"total_spans\":2,\"gap_count\":1,\"max_gap_ms\":1.000,\"max_observed_gap_ms\":0.500,\"exceeding_gap_count\":0,\"exceeding_gaps\":[]}"
+    );
+    let pt = pass.to_text();
+    assert!(pt.contains("inferprobe check-gap (spans=2, gaps=1, max_gap_ms=1.000ms, max_observed_gap_ms=0.500ms, exceeding=0)"));
+    assert!(pt.contains(
+        "STATUS: PASSED (max_observed_gap_ms=0.500ms <= max_gap_ms=1.000ms, 0/1 gaps exceeded)"
+    ));
+
+    let fail = check_max_idle_gap(&[span("a", 0, 500), span("b", 2_500, 500)], 1.5).unwrap();
+    let fj = fail.to_json();
+    assert!(fj.contains("\"passed\":false,\"total_spans\":2,\"gap_count\":1,\"max_gap_ms\":1.500,\"max_observed_gap_ms\":2.000,\"exceeding_gap_count\":1"));
+    assert!(fj.contains(
+        "\"exceeding_gaps\":[{\"rank\":1,\"start_us\":500,\"end_us\":2500,\"gap_ms\":2.000}]"
+    ));
+    let ft = fail.to_text();
+    assert!(ft.contains("[FAIL] #1 2.000ms [500..2500us] > 1.500ms"));
+    assert!(ft.contains(
+        "STATUS: FAILED (max_observed_gap_ms=2.000ms > max_gap_ms=1.500ms, 1/1 gaps exceeded)"
+    ));
+}
