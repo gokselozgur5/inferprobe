@@ -39,6 +39,10 @@ pub enum CliCommand {
     Doctor {
         json: bool,
     },
+    Stats {
+        input_file: String,
+        json: bool,
+    },
     Hud {
         ticks: Option<usize>,
         interval_ms: u64,
