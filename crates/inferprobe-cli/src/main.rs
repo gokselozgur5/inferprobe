@@ -18,6 +18,7 @@ mod cmd_run;
 mod cmd_stats;
 mod cmd_summary;
 mod cmd_tail_latency;
+mod cmd_timeline;
 mod cmd_top;
 mod cmd_validate;
 mod hud;
@@ -47,6 +48,7 @@ use cmd_run::exec_run;
 use cmd_stats::exec_stats;
 use cmd_summary::exec_summary;
 use cmd_tail_latency::exec_tail_latency;
+use cmd_timeline::exec_timeline;
 use cmd_top::exec_top;
 use cmd_validate::exec_validate;
 use hud::print_bench_hud;
@@ -108,6 +110,7 @@ fn main() {
         Ok(CliCommand::Stats { input_file, json }) => exec_stats(&input_file, json),
         Ok(CliCommand::Summary(opts)) => exec_summary(&opts),
         Ok(CliCommand::TailLatency(opts)) => exec_tail_latency(&opts),
+        Ok(CliCommand::Timeline(opts)) => exec_timeline(&opts),
         Ok(CliCommand::Top(opts)) => exec_top(&opts),
         Ok(CliCommand::Validate(opts)) => exec_validate(&opts),
         Ok(CliCommand::Hud {
@@ -160,6 +163,7 @@ fn print_usage() {
     println!("  inferprobe stats <input.json> [--json]");
     println!("  inferprobe summary <trace.json> [--json]");
     println!("  inferprobe tail-latency <trace.json> [--limit N] [--json]");
+    println!("  inferprobe timeline <trace.json> [--json]");
     println!("  inferprobe top <trace.json> [--limit N] [--json]");
     println!("  inferprobe validate <trace.json> [--json]");
     println!("  inferprobe hud [--ticks N] [--interval-ms MS] [--pid PID] [--json]");

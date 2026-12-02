@@ -16,6 +16,7 @@ pub mod parse_run;
 pub mod parse_stats;
 pub mod parse_summary;
 pub mod parse_tail_latency;
+pub mod parse_timeline;
 pub mod parse_top;
 pub mod parse_validate;
 pub mod types;
@@ -38,6 +39,7 @@ use parse_run::parse_run;
 use parse_stats::parse_stats;
 use parse_summary::parse_summary;
 use parse_tail_latency::parse_tail_latency;
+use parse_timeline::parse_timeline;
 use parse_top::parse_top;
 use parse_validate::parse_validate;
 
@@ -65,6 +67,7 @@ pub fn parse_cli_args(args: &[String]) -> Result<CliCommand, String> {
         "stats" => parse_stats(&args[2..]),
         "summary" => parse_summary(&args[2..]).map(CliCommand::Summary),
         "tail-latency" => parse_tail_latency(&args[2..]).map(CliCommand::TailLatency),
+        "timeline" => parse_timeline(&args[2..]).map(CliCommand::Timeline),
         "top" => parse_top(&args[2..]).map(CliCommand::Top),
         "validate" => parse_validate(&args[2..]).map(CliCommand::Validate),
         "hud" => parse_hud(&args[2..]),
