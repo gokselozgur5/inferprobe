@@ -5,6 +5,7 @@ pub mod parse_check_trace;
 pub mod parse_compare;
 pub mod parse_diff_traces;
 pub mod parse_doctor;
+pub mod parse_filter_trace;
 pub mod parse_hud;
 pub mod parse_merge_traces;
 pub mod parse_report_ingest;
@@ -20,6 +21,7 @@ use parse_check_trace::parse_check_trace;
 use parse_compare::parse_compare;
 use parse_diff_traces::parse_diff_traces;
 use parse_doctor::parse_doctor;
+use parse_filter_trace::parse_filter_trace;
 use parse_hud::parse_hud;
 use parse_merge_traces::parse_merge_traces;
 use parse_report_ingest::{parse_ingest, parse_report};
@@ -37,6 +39,7 @@ pub fn parse_cli_args(args: &[String]) -> Result<CliCommand, String> {
         "check-trace" => parse_check_trace(&args[2..]).map(CliCommand::CheckTrace),
         "compare" => parse_compare(&args[2..]).map(CliCommand::Compare),
         "diff-traces" => parse_diff_traces(&args[2..]).map(CliCommand::DiffTraces),
+        "filter-trace" => parse_filter_trace(&args[2..]).map(CliCommand::FilterTrace),
         "inspect" => parse_inspect(&args[2..]),
         "merge-traces" => parse_merge_traces(&args[2..]).map(CliCommand::MergeTraces),
         "report" => parse_report(&args[2..]),
