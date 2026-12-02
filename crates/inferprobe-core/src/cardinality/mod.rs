@@ -1,5 +1,7 @@
 //! Span-name cardinality analysis and maximum unique-name gating.
 
+mod format;
+
 use std::collections::BTreeMap;
 
 use crate::trace::Span;
