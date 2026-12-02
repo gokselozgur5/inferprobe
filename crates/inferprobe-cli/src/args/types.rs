@@ -4,6 +4,7 @@ use super::parse_budget::BudgetArgs;
 use super::parse_check_trace::CheckTraceArgs;
 use super::parse_compare::CompareArgs;
 use super::parse_diff_traces::DiffTracesArgs;
+use super::parse_merge_traces::MergeTracesArgs;
 use super::parse_top::TopArgs;
 
 #[derive(Debug, PartialEq)]
@@ -27,6 +28,7 @@ pub enum CliCommand {
     Inspect {
         file: String,
     },
+    MergeTraces(MergeTracesArgs),
     Report {
         trace_file: String,
         out_file: String,
