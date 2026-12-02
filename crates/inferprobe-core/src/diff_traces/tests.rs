@@ -68,3 +68,24 @@ fn test_diff_traces_zero_baseline_and_validation() {
     assert!(diff_traces(&base, &[], 5).is_err());
     assert!(diff_traces(&base, &cand, 0).is_err());
 }
+
+#[test]
+fn test_diff_traces_report_json_and_text_formatting() {
+    let base = vec![span("op\"a\"", 2_000)];
+    let cand = vec![span("op\"a\"", 5_000), span("extra", 1_000)];
+    let rep = diff_traces(&base, &cand, 5).expect("formats report");
+    let json = rep.to_json();
+    assert!(json.contains(
+        "\"baseline_spans\":1,\"candidate_spans\":2,\"unique_span_names\":2,\"limit\":5"
+    ));
+    assert!(json.contains("\"baseline_total_ms\":2.000,\"candidate_total_ms\":6.000,\"total_delta_ms\":4.000,\"total_delta_pct\":200.00"));
+    assert!(json.contains("\"rank\":1,\"name\":\"op\\\"a\\\"\",\"baseline_ms\":2.000,\"candidate_ms\":5.000,\"delta_ms\":3.000,\"delta_pct\":150.00"));
+    assert!(json.contains("\"rank\":2,\"name\":\"extra\",\"baseline_ms\":0.000,\"candidate_ms\":1.000,\"delta_ms\":1.000,\"delta_pct\":null"));
+
+    let text = rep.to_text();
+    assert!(text.contains("inferprobe diff-traces (showing 2/2 span names, baseline=2.000ms [1 spans] -> candidate=6.000ms [2 spans], delta=+4.000ms (+200.00%))"));
+    assert!(
+        text.contains("#1     +3.000ms (+150.00%) op\"a\" [base=2.000ms (1x), cand=5.000ms (1x)]")
+    );
+    assert!(text.contains("#2     +1.000ms (    n/a) extra [base=0.000ms (0x), cand=1.000ms (1x)]"));
+}
