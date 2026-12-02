@@ -1,6 +1,9 @@
 //! Host hardware, telemetry, and GPU tool readiness checks.
 
-use crate::hw::HardwareSnapshot;
+use std::process::Command;
+
+use crate::hw::{collect_host_hardware, HardwareSnapshot};
+use crate::sys_telemetry::sys_collect::collect_system_telemetry;
 use crate::sys_telemetry::SystemTelemetry;
 use crate::trace::escape_json;
 
@@ -167,5 +170,42 @@ pub fn evaluate_doctor_checks(
         platform: hw.platform.clone(),
         passed,
         checks,
+    }
+}
+
+/// Collects live host hardware, system telemetry, and GPU readiness checks.
+pub fn collect_doctor_report() -> DoctorReport {
+    let hw = collect_host_hardware();
+    let mut prev = None;
+    let (sys, _) = collect_system_telemetry(&mut prev);
+    let gpu = probe_gpu_tool(&hw);
+    let missing = missing_procfs_paths();
+    evaluate_doctor_checks(&hw, &sys, &gpu, &missing)
+}
+
+fn probe_gpu_tool(hw: &HardwareSnapshot) -> GpuToolProbe {
+    if let Some(name) = &hw.gpu_name {
+        let vram = hw
+            .vram_total_mb
+            .map_or_else(String::new, |mb| format!(" ({mb} MB VRAM)"));
+        return GpuToolProbe::NvidiaActive(format!("nvidia-smi active: {name}{vram}"));
+    }
+    match Command::new("nvidia-smi").arg("-L").output() {
+        Ok(_) => GpuToolProbe::NvidiaNoGpu,
+        Err(_) => GpuToolProbe::Unavailable,
+    }
+}
+
+fn missing_procfs_paths() -> Vec<&'static str> {
+    #[cfg(target_os = "linux")]
+    {
+        ["/proc/stat", "/proc/loadavg", "/proc/meminfo"]
+            .into_iter()
+            .filter(|p| std::fs::read_to_string(p).is_err())
+            .collect()
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        Vec::new()
     }
 }
