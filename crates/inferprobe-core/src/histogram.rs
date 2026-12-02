@@ -110,7 +110,7 @@ impl LatencyHistogram {
     }
 }
 
-fn percentile(sorted: &[f64], pct: f64) -> f64 {
+pub(crate) fn percentile(sorted: &[f64], pct: f64) -> f64 {
     if sorted.is_empty() {
         return 0.0;
     }
