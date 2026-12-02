@@ -1,5 +1,7 @@
 //! Per-span latency and memory outlier gating for execution traces.
 
+mod format;
+
 use crate::trace::Span;
 
 /// Execution span exceeding at least one configured latency or RSS threshold.
