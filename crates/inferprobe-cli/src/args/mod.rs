@@ -274,6 +274,23 @@ pub(crate) fn parse_input_json_args(
     Ok((file, json))
 }
 
+pub(crate) fn parse_out_flag(
+    slot: &mut Option<String>,
+    args: &[String],
+    i: &mut usize,
+) -> Result<(), String> {
+    if slot.is_some() {
+        return Err("duplicate flag '--out'".into());
+    }
+    let p = args.get(*i + 1).ok_or("--out requires a file path")?;
+    if p.is_empty() || p.starts_with('-') {
+        return Err(format!("invalid --out path '{p}'"));
+    }
+    *slot = Some(p.clone());
+    *i += 2;
+    Ok(())
+}
+
 pub(crate) fn parse_trace_out_args(
     args: &[String],
     cmd: &str,
@@ -281,15 +298,7 @@ pub(crate) fn parse_trace_out_args(
     let (mut trace, mut out, mut i) = (None, None, 0);
     while i < args.len() {
         match args[i].as_str() {
-            "--out" if out.is_some() => return Err("duplicate flag '--out'".into()),
-            "--out" => {
-                let p = args.get(i + 1).ok_or("--out requires a file path")?;
-                if p.is_empty() || p.starts_with('-') {
-                    return Err(format!("invalid --out path '{p}'"));
-                }
-                out = Some(p.clone());
-                i += 2;
-            }
+            "--out" => parse_out_flag(&mut out, args, &mut i)?,
             f if f.starts_with('-') => return Err(format!("unknown {cmd} flag '{f}'")),
             p if trace.is_some() => return Err(format!("unexpected {cmd} argument '{p}'")),
             p => (trace, i) = (Some(p.to_string()), i + 1),
