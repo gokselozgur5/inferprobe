@@ -4,6 +4,8 @@ use std::{io::IsTerminal, process, thread, time::Duration};
 
 use inferprobe_core::LiveTelemetrySampler;
 
+use crate::hud_live::format_live_header;
+
 /// Executes `inferprobe hud` for `ticks` cycles (or continuously if `None`).
 pub fn exec_hud(ticks: Option<usize>, interval_ms: u64, pid: Option<u32>, json: bool) {
     let mut sampler = LiveTelemetrySampler::new(pid.unwrap_or_else(process::id));
@@ -21,6 +23,7 @@ pub fn exec_hud(ticks: Option<usize>, interval_ms: u64, pid: Option<u32>, json: 
                 print!("\x1b[2J\x1b[H");
             }
             let (s, p) = (&snap.system, &snap.process);
+            print!("{}", format_live_header(&snap, ticks));
             println!(
                 "[tick {}] cpu={:.1}% rss={}KB",
                 tick + 1,
