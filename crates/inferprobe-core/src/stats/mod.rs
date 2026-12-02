@@ -2,9 +2,11 @@
 
 mod buckets;
 mod format;
+mod parser;
 
 pub use buckets::build_histogram_buckets;
 pub use format::format_ascii_histogram;
+pub use parser::parse_latency_samples;
 
 /// Single latency histogram bucket over `[lower_ms, upper_ms]` or `[lower_ms, upper_ms)`.
 #[derive(Debug, Clone, PartialEq)]
