@@ -39,3 +39,23 @@ fn test_top_spans_zero_duration_and_rejections() {
     assert!(top_spans(&[], 5).is_err());
     assert!(top_spans(&zero, 0).is_err());
 }
+
+#[test]
+fn test_top_spans_report_json_and_text_formatting() {
+    let spans = vec![
+        Span::new("op\"a\"", "prep", 0, 1_500, "cpu", 0),
+        Span::new("gemm", "model", 1_500, 4_500, "gpu:0", 8192),
+    ];
+    let rep = top_spans(&spans, 5).expect("formats report");
+    let json = rep.to_json();
+    assert!(json.contains("\"total_spans\":2,\"limit\":5,\"total_duration_ms\":6.000"));
+    assert!(json.contains("\"rank\":1,\"index\":1,\"name\":\"gemm\",\"stage\":\"model\""));
+    assert!(json.contains("\"duration_ms\":4.500,\"share_pct\":75.00,\"rss_kb\":8192"));
+    assert!(json.contains("\"name\":\"op\\\"a\\\"\",\"stage\":\"prep\",\"device\":\"cpu\""));
+    assert!(json.contains("\"duration_ms\":1.500,\"share_pct\":25.00,\"rss_kb\":null"));
+
+    let text = rep.to_text();
+    assert!(text.contains("inferprobe top (showing 2/2 spans, total=6.000ms)"));
+    assert!(text.contains("#1      4.500ms ( 75.0%) gemm [stage=model, device=gpu:0, rss=8192kb]"));
+    assert!(text.contains("#2      1.500ms ( 25.0%) op\"a\" [stage=prep, device=cpu]"));
+}
