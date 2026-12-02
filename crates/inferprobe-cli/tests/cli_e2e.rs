@@ -2329,3 +2329,55 @@ fn test_cli_gaps_text_json_threshold_and_help() {
         .contains("inferprobe gaps <trace.json> [--min-gap-ms X] [--limit N] [--json]"));
     let _ = std::fs::remove_file(&trace);
 }
+
+#[test]
+fn test_cli_gaps_ndjson_chrome_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let f = ["in.ndjson", "chrome.json", "empty.json", "bad.json"]
+        .map(|n| tmp.join(format!("inferprobe_gaps_err_{n}")));
+    let payloads = [
+        "{\"name\":\"prep\",\"stage\":\"in\",\"start_us\":100,\"duration_us\":400}\n{\"name\":\"infer\",\"stage\":\"gpu\",\"start_us\":1500,\"duration_us\":500}\n",
+        r#"{"traceEvents":[{"name":"a","cat":"c","ph":"X","ts":200,"dur":300},{"name":"b","cat":"c","ph":"X","ts":300,"dur":400}]}"#,
+        r#"{"spans":[]}"#,
+        "{bad",
+    ];
+    for (p, s) in f.iter().zip(payloads) {
+        std::fs::write(p, s).unwrap();
+    }
+    let (nd, ch, empty, bad_json) = (
+        f[0].to_str().unwrap(),
+        f[1].to_str().unwrap(),
+        f[2].to_str().unwrap(),
+        f[3].to_str().unwrap(),
+    );
+    let run = |a: &[&str]| Command::new(bin).args(a).output().unwrap();
+
+    let nd_out = run(&["gaps", nd, "--json"]);
+    assert!(nd_out.status.success());
+    assert!(String::from_utf8_lossy(&nd_out.stdout)
+        .contains("\"gap_count\":1,\"total_idle_ms\":1.000,\"gaps\":[{\"rank\":1,\"start_us\":500,\"end_us\":1500,\"gap_ms\":1.000}]"));
+
+    let ch_out = run(&["gaps", ch, "--json"]);
+    assert!(ch_out.status.success());
+    assert!(String::from_utf8_lossy(&ch_out.stdout)
+        .contains("\"total_spans\":2,\"min_gap_ms\":0.000,\"limit\":10,\"gap_count\":0,\"total_idle_ms\":0.000,\"gaps\":[]"));
+
+    for bad in [
+        &["gaps"][..],
+        &["gaps", "missing_gaps_54.json"],
+        &["gaps", empty],
+        &["gaps", bad_json],
+        &["gaps", nd, "--min-gap-ms", "-1"],
+        &["gaps", nd, "--min-gap-ms", "NaN"],
+        &["gaps", nd, "--limit", "0"],
+        &["gaps", nd, "--bogus"],
+    ] {
+        assert_eq!(
+            run(bad).status.code(),
+            Some(1),
+            "expected exit 1 for {bad:?}"
+        );
+    }
+    let _ = f.iter().map(std::fs::remove_file).count();
+}
