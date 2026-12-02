@@ -6,6 +6,7 @@
 pub mod budget;
 pub mod cardinality;
 pub mod check_diff;
+pub mod check_gap;
 pub mod check_memory;
 pub mod check_names;
 pub mod check_order;
@@ -45,6 +46,7 @@ pub mod validate;
 pub use budget::{evaluate_budget, BudgetCheck, BudgetPolicy, BudgetReport};
 pub use cardinality::{analyze_cardinality, CardinalityNameCount, CardinalityReport};
 pub use check_diff::{check_diff_regressions, CheckDiffReport, SpanRegression};
+pub use check_gap::{check_max_idle_gap, CheckGapReport};
 pub use check_memory::{analyze_memory_growth, MemoryCheckReport};
 pub use check_names::{check_forbidden_names, CheckNamesReport, NameViolation};
 pub use check_order::{check_monotonic_order, CheckOrderReport, OrderViolation};
