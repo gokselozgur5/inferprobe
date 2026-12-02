@@ -1,5 +1,9 @@
 //! Deterministic execution trace span filtering by duration and name substring.
 
+mod format;
+
+pub use format::format_filtered_spans_json;
+
 use crate::trace::Span;
 
 /// Filter criteria for selecting spans by minimum duration and name substring.

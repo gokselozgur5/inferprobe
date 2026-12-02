@@ -32,7 +32,9 @@ pub use doctor::{
     collect_doctor_report, evaluate_doctor_checks, evaluate_gpu_check, CheckStatus, DoctorCheck,
     DoctorReport, GpuToolProbe,
 };
-pub use filter_trace::{filter_traces, FilterPolicy, FilterTraceReport};
+pub use filter_trace::{
+    filter_traces, format_filtered_spans_json, FilterPolicy, FilterTraceReport,
+};
 pub use flamegraph::{escape_html, render_html_report};
 pub use gate::{evaluate_regression, RegressionPolicy, RegressionReport};
 pub use histogram::{LatencyHistogram, LatencySummary};
