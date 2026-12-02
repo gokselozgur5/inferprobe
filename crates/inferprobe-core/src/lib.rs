@@ -11,6 +11,7 @@ pub mod diff_traces;
 pub mod doctor;
 pub mod export_csv;
 pub mod filter_trace;
+pub mod flame_fold;
 pub mod flamegraph;
 pub mod gate;
 pub mod group_by;
@@ -44,6 +45,7 @@ pub use export_csv::spans_to_csv;
 pub use filter_trace::{
     filter_traces, format_filtered_spans_json, FilterPolicy, FilterTraceReport,
 };
+pub use flame_fold::spans_to_folded;
 pub use flamegraph::{escape_html, render_html_report};
 pub use gate::{evaluate_regression, RegressionPolicy, RegressionReport};
 pub use group_by::{group_spans, GroupByReport, GroupSortBy, SpanGroupEntry};
