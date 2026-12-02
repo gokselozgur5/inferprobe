@@ -17,6 +17,7 @@ pub mod parse_stats;
 pub mod parse_summary;
 pub mod parse_tail_latency;
 pub mod parse_top;
+pub mod parse_validate;
 pub mod types;
 
 pub use types::CliCommand;
@@ -38,6 +39,7 @@ use parse_stats::parse_stats;
 use parse_summary::parse_summary;
 use parse_tail_latency::parse_tail_latency;
 use parse_top::parse_top;
+use parse_validate::parse_validate;
 
 pub fn parse_cli_args(args: &[String]) -> Result<CliCommand, String> {
     if args.len() < 2 {
@@ -64,6 +66,7 @@ pub fn parse_cli_args(args: &[String]) -> Result<CliCommand, String> {
         "summary" => parse_summary(&args[2..]).map(CliCommand::Summary),
         "tail-latency" => parse_tail_latency(&args[2..]).map(CliCommand::TailLatency),
         "top" => parse_top(&args[2..]).map(CliCommand::Top),
+        "validate" => parse_validate(&args[2..]).map(CliCommand::Validate),
         "hud" => parse_hud(&args[2..]),
         "-h" | "--help" | "help" => Ok(CliCommand::Help),
         other => Err(format!("unknown command '{}'", other)),
