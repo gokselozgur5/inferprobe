@@ -9,6 +9,7 @@ use super::parse_export_csv::ExportCsvArgs;
 use super::parse_filter_trace::FilterTraceArgs;
 use super::parse_group_by::GroupByArgs;
 use super::parse_merge_traces::MergeTracesArgs;
+use super::parse_summary::SummaryArgs;
 use super::parse_tail_latency::TailLatencyArgs;
 use super::parse_top::TopArgs;
 
@@ -61,6 +62,7 @@ pub enum CliCommand {
         input_file: String,
         json: bool,
     },
+    Summary(SummaryArgs),
     TailLatency(TailLatencyArgs),
     Top(TopArgs),
     Hud {
