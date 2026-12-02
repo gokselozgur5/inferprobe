@@ -40,3 +40,45 @@ pub fn parse_cardinality(args: &[String]) -> Result<CardinalityArgs, String> {
         json,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::args::{parse_cli_args, CliCommand};
+
+    fn s(items: &[&str]) -> Vec<String> {
+        items.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn test_parse_cardinality_valid_flags_and_dispatch() {
+        assert_eq!(
+            parse_cardinality(&s(&["t.json"])).unwrap(),
+            CardinalityArgs {
+                trace_file: "t.json".into(),
+                max_unique: None,
+                limit: 10,
+                json: false,
+            }
+        );
+        assert_eq!(
+            parse_cli_args(&s(&[
+                "inferprobe",
+                "cardinality",
+                "--json",
+                "--max-unique",
+                "12",
+                "--limit",
+                "5",
+                "t.json",
+            ]))
+            .unwrap(),
+            CliCommand::Cardinality(CardinalityArgs {
+                trace_file: "t.json".into(),
+                max_unique: Some(12),
+                limit: 5,
+                json: true,
+            })
+        );
+    }
+}
