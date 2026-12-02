@@ -3,6 +3,7 @@
 //! Provides zero-dependency latency percentiles, structured tracing,
 //! Chrome Trace export, telemetry sampling, and regression gating.
 
+pub mod compare;
 pub mod flamegraph;
 pub mod gate;
 pub mod histogram;
