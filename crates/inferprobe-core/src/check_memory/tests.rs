@@ -43,3 +43,31 @@ fn test_analyze_memory_growth_breaches_and_saturating_sub() {
     assert!(breach.violations[0].contains("peak_rss_kb 51200KB > 32768KB"));
     assert!(breach.violations[1].contains("growth_kb 15360KB > 8192KB"));
 }
+
+#[test]
+fn test_memory_check_report_json_and_text_formatting() {
+    let ok = analyze_memory_growth(&[span("a", 0, 2048)], Some(4096), None).unwrap();
+    let ok_json = ok.to_json();
+    assert!(ok_json.contains("\"passed\":true,\"total_spans\":1,\"measured_spans\":1"));
+    assert!(ok_json.contains("\"initial_rss_kb\":2048,\"peak_rss_kb\":2048,\"final_rss_kb\":2048,\"growth_kb\":0,\"max_rss_kb\":4096,\"max_growth_kb\":null,\"violations\":[]"));
+    let ok_text = ok.to_text();
+    assert!(ok_text.contains("inferprobe check-memory (spans=1, measured=1)"));
+    assert!(ok_text.contains("initial=2048KB (2.000MB)"));
+    assert!(ok_text.contains("STATUS: PASSED (0 violations)"));
+
+    let bad = analyze_memory_growth(
+        &[span("s0", 0, 1024), span("s1", 10, 5120)],
+        None,
+        Some(1024),
+    )
+    .unwrap();
+    assert!(bad
+        .to_json()
+        .contains("\"passed\":false,\"total_spans\":2,\"measured_spans\":2"));
+    assert!(bad
+        .to_json()
+        .contains("\"violations\":[\"growth_kb 4096KB > 1024KB\"]"));
+    let bad_text = bad.to_text();
+    assert!(bad_text.contains("[FAIL] growth_kb 4096KB > 1024KB"));
+    assert!(bad_text.contains("STATUS: FAILED (1 violations)"));
+}
