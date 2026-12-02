@@ -4,6 +4,7 @@ use super::parse_budget::BudgetArgs;
 use super::parse_cardinality::CardinalityArgs;
 use super::parse_check_diff::CheckDiffArgs;
 use super::parse_check_memory::CheckMemoryArgs;
+use super::parse_check_names::CheckNamesArgs;
 use super::parse_check_trace::CheckTraceArgs;
 use super::parse_compare::CompareArgs;
 use super::parse_concurrency_peak::ConcurrencyPeakArgs;
@@ -41,6 +42,7 @@ pub enum CliCommand {
     Cardinality(CardinalityArgs),
     CheckDiff(CheckDiffArgs),
     CheckMemory(CheckMemoryArgs),
+    CheckNames(CheckNamesArgs),
     CheckTrace(CheckTraceArgs),
     Compare(CompareArgs),
     ConcurrencyPeak(ConcurrencyPeakArgs),
