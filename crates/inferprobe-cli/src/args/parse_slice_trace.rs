@@ -83,3 +83,68 @@ pub fn parse_slice_trace(args: &[String]) -> Result<SliceTraceArgs, String> {
         json,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::args::{parse_cli_args, CliCommand};
+
+    fn s(items: &[&str]) -> Vec<String> {
+        items.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn test_parse_slice_trace_valid_flags_and_dispatch() {
+        let start_only = parse_slice_trace(&s(&["t.json", "--start-us", "100"])).unwrap();
+        assert_eq!((start_only.start_us, start_only.end_us), (Some(100), None));
+        assert!(start_only.out_file.is_none() && !start_only.json);
+
+        let full = parse_cli_args(&s(&[
+            "inferprobe",
+            "slice-trace",
+            "--json",
+            "--end-us",
+            "500",
+            "t.json",
+            "--start-us",
+            "100",
+            "--out",
+            "sliced.json",
+        ]))
+        .unwrap();
+        assert_eq!(
+            full,
+            CliCommand::SliceTrace(SliceTraceArgs {
+                trace_file: "t.json".into(),
+                start_us: Some(100),
+                end_us: Some(500),
+                out_file: Some("sliced.json".into()),
+                json: true,
+            })
+        );
+    }
+
+    #[test]
+    fn test_parse_slice_trace_rejects_invalid_inputs() {
+        for bad in [
+            &[][..],
+            &["t.json"],
+            &["--start-us", "10"],
+            &["t.json", "--start-us"],
+            &["t.json", "--start-us", "-1"],
+            &["t.json", "--end-us", "1.5"],
+            &["t.json", "--start-us", "500", "--end-us", "100"],
+            &["t.json", "--start-us", "1", "--start-us", "2"],
+            &["t.json", "--end-us", "1", "--end-us", "2"],
+            &["t.json", "--start-us", "1", "--out"],
+            &["t.json", "--start-us", "1", "--out", ""],
+            &["t.json", "--start-us", "1", "--out", "--json"],
+            &["t.json", "--start-us", "1", "--out", "a", "--out", "b"],
+            &["t.json", "--start-us", "1", "--json", "--json"],
+            &["t.json", "--start-us", "1", "--bogus"],
+            &["a.json", "b.json", "--start-us", "1"],
+        ] {
+            assert!(parse_slice_trace(&s(bad)).is_err(), "expected err: {bad:?}");
+        }
+    }
+}
