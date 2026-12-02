@@ -9,6 +9,7 @@ mod cmd_ingest;
 mod cmd_report;
 mod cmd_run;
 mod cmd_stats;
+mod cmd_top;
 mod hud;
 mod hud_live;
 
@@ -27,6 +28,7 @@ use cmd_ingest::exec_ingest;
 use cmd_report::exec_report;
 use cmd_run::exec_run;
 use cmd_stats::exec_stats;
+use cmd_top::exec_top;
 use hud::print_bench_hud;
 use inferprobe_core::{run_synthetic_pipeline, PipelineStageSpec};
 
@@ -77,6 +79,7 @@ fn main() {
         Ok(CliCommand::Hw) => exec_hw(),
         Ok(CliCommand::Doctor { json }) => exec_doctor(json),
         Ok(CliCommand::Stats { input_file, json }) => exec_stats(&input_file, json),
+        Ok(CliCommand::Top(opts)) => exec_top(&opts),
         Ok(CliCommand::Hud {
             ticks,
             interval_ms,
@@ -110,6 +113,7 @@ fn print_usage() {
     println!("  inferprobe hw");
     println!("  inferprobe doctor [--json]");
     println!("  inferprobe stats <input.json> [--json]");
+    println!("  inferprobe top <trace.json> [--limit N] [--json]");
     println!("  inferprobe hud [--ticks N] [--interval-ms MS] [--pid PID] [--json]");
 }
 

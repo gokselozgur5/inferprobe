@@ -2,6 +2,7 @@
 
 use super::parse_budget::BudgetArgs;
 use super::parse_compare::CompareArgs;
+use super::parse_top::TopArgs;
 
 #[derive(Debug, PartialEq)]
 pub enum CliCommand {
@@ -45,6 +46,7 @@ pub enum CliCommand {
         input_file: String,
         json: bool,
     },
+    Top(TopArgs),
     Hud {
         ticks: Option<usize>,
         interval_ms: u64,

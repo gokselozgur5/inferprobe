@@ -1,0 +1,28 @@
+//! Top slowest-span subcommand execution.
+
+use std::fs;
+use std::process;
+
+use inferprobe_core::{parse_trace_json_or_ndjson, top_spans};
+
+use crate::args::parse_top::TopArgs;
+
+fn fail(msg: String) -> ! {
+    eprintln!("Error: {msg}");
+    process::exit(1);
+}
+
+/// Ranks slowest spans in `opts.trace_file` and prints text or JSON output.
+pub fn exec_top(opts: &TopArgs) {
+    let raw = fs::read_to_string(&opts.trace_file)
+        .unwrap_or_else(|e| fail(format!("failed to read '{}': {e}", opts.trace_file)));
+    let session = parse_trace_json_or_ndjson(&raw)
+        .unwrap_or_else(|e| fail(format!("invalid trace '{}': {e}", opts.trace_file)));
+    let report = top_spans(session.spans(), opts.limit)
+        .unwrap_or_else(|e| fail(format!("top error '{}': {e}", opts.trace_file)));
+    if opts.json {
+        println!("{}", report.to_json());
+    } else {
+        print!("{}", report.to_text());
+    }
+}

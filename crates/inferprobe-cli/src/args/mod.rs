@@ -7,6 +7,7 @@ pub mod parse_hud;
 pub mod parse_report_ingest;
 pub mod parse_run;
 pub mod parse_stats;
+pub mod parse_top;
 pub mod types;
 
 pub use types::CliCommand;
@@ -18,6 +19,7 @@ use parse_hud::parse_hud;
 use parse_report_ingest::{parse_ingest, parse_report};
 use parse_run::parse_run;
 use parse_stats::parse_stats;
+use parse_top::parse_top;
 
 pub fn parse_cli_args(args: &[String]) -> Result<CliCommand, String> {
     if args.len() < 2 {
@@ -34,6 +36,7 @@ pub fn parse_cli_args(args: &[String]) -> Result<CliCommand, String> {
         "hw" => Ok(CliCommand::Hw),
         "doctor" => parse_doctor(&args[2..]),
         "stats" => parse_stats(&args[2..]),
+        "top" => parse_top(&args[2..]).map(CliCommand::Top),
         "hud" => parse_hud(&args[2..]),
         "-h" | "--help" | "help" => Ok(CliCommand::Help),
         other => Err(format!("unknown command '{}'", other)),
