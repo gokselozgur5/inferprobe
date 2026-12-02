@@ -233,3 +233,64 @@ fn test_cli_doctor_json_text_help_and_validation() {
         );
     }
 }
+
+#[test]
+fn test_cli_stats_array_object_json_help_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let arr = tmp.join("inferprobe_stats_arr.json");
+    let obj = tmp.join("inferprobe_stats_obj.json");
+    let empty = tmp.join("inferprobe_stats_empty.json");
+    let bad_json = tmp.join("inferprobe_stats_bad.json");
+    std::fs::write(&arr, "[1.0, 2.0, 3.0, 4.0, 5.0]").unwrap();
+    std::fs::write(&obj, r#"{"tag":"bench","samples_ms":[10.0,20.0,30.0]}"#).unwrap();
+    std::fs::write(&empty, "[]").unwrap();
+    std::fs::write(&bad_json, "{bad").unwrap();
+
+    let text_out = Command::new(bin)
+        .args(["stats", arr.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(text_out.status.success());
+    let text = String::from_utf8_lossy(&text_out.stdout);
+    assert!(
+        text.contains("count=5")
+            && text.contains("p50=3.000ms")
+            && text.contains("histogram:\n")
+            && text.contains('#')
+    );
+
+    let json_out = Command::new(bin)
+        .args(["stats", obj.to_str().unwrap(), "--json"])
+        .output()
+        .unwrap();
+    assert!(json_out.status.success());
+    let json = String::from_utf8_lossy(&json_out.stdout);
+    assert!(
+        json.contains("\"count\":3")
+            && json.contains("\"p50_ms\":20.000")
+            && json.contains("\"buckets\":[")
+    );
+
+    let help = Command::new(bin).arg("--help").output().unwrap();
+    assert!(
+        String::from_utf8_lossy(&help.stdout).contains("inferprobe stats <input.json> [--json]")
+    );
+
+    for bad_args in [
+        &["stats", arr.to_str().unwrap(), "--bogus"][..],
+        &["stats", arr.to_str().unwrap(), "extra.json"],
+        &["stats", "does_not_exist_16.json"],
+        &["stats", empty.to_str().unwrap()],
+        &["stats", bad_json.to_str().unwrap()],
+    ] {
+        assert_eq!(
+            Command::new(bin).args(bad_args).status().unwrap().code(),
+            Some(1)
+        );
+    }
+    let _ = [arr, obj, empty, bad_json]
+        .iter()
+        .map(std::fs::remove_file)
+        .count();
+}
