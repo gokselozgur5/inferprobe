@@ -2095,3 +2095,110 @@ fn test_cli_rename_spans_out_json_text_and_help() {
     ));
     let _ = [trace, out].iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_rename_spans_strip_ndjson_chrome_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let f = [
+        "in.ndjson",
+        "chrome.json",
+        "empty.json",
+        "bad.json",
+        "exact.json",
+        "out.json",
+    ]
+    .map(|n| tmp.join(format!("inferprobe_rs_err_{n}")));
+    let payloads = [
+        "{\"name\":\"v1_prep\",\"stage\":\"in\",\"start_us\":0,\"duration_us\":500}\n{\"name\":\"infer\",\"stage\":\"gpu\",\"start_us\":500,\"duration_us\":2500}\n",
+        r#"{"traceEvents":[{"name":"alpha","cat":"c","ph":"X","ts":100,"dur":300},{"name":"beta","cat":"c","ph":"X","ts":800,"dur":400}]}"#,
+        r#"{"spans":[]}"#,
+        "{bad",
+        r#"{"spans":[{"name":"v1_","stage":"in","start_us":0,"duration_us":100}]}"#,
+    ];
+    for (p, s) in f.iter().zip(payloads) {
+        std::fs::write(p, s).unwrap();
+    }
+    let (nd, ch, exact, out) = (
+        f[0].to_str().unwrap(),
+        f[1].to_str().unwrap(),
+        f[4].to_str().unwrap(),
+        f[5].to_str().unwrap(),
+    );
+    let run = |a: &[&str]| Command::new(bin).args(a).output().unwrap();
+
+    let stripped = run(&[
+        "rename-spans",
+        nd,
+        "--from",
+        "v1_",
+        "--to",
+        "",
+        "--out",
+        out,
+    ]);
+    assert!(stripped.status.success());
+    let text = String::from_utf8_lossy(&stripped.stdout);
+    assert!(text.contains("renamed=1/2, unchanged=1") && text.contains("Renamed trace saved to"));
+    assert!(std::fs::read_to_string(out)
+        .unwrap()
+        .contains("\"name\":\"prep\""));
+
+    let zero = run(&[
+        "rename-spans",
+        ch,
+        "--from",
+        "miss_",
+        "--to",
+        "v2_",
+        "--json",
+    ]);
+    assert!(zero.status.success());
+    assert!(
+        String::from_utf8_lossy(&zero.stdout).contains("\"renamed_count\":0,\"unchanged_count\":2")
+    );
+
+    for bad in [
+        &["rename-spans"][..],
+        &[
+            "rename-spans",
+            "missing_rename_50.json",
+            "--from",
+            "v1_",
+            "--to",
+            "v2_",
+        ],
+        &[
+            "rename-spans",
+            f[2].to_str().unwrap(),
+            "--from",
+            "v1_",
+            "--to",
+            "v2_",
+        ],
+        &[
+            "rename-spans",
+            f[3].to_str().unwrap(),
+            "--from",
+            "v1_",
+            "--to",
+            "v2_",
+        ],
+        &["rename-spans", exact, "--from", "v1_", "--to", ""],
+        &["rename-spans", nd, "--from", "v1_"],
+        &["rename-spans", nd, "--from", "", "--to", "v2_"],
+        &["rename-spans", nd, "--from", "v1_", "--to", "   "],
+        &[
+            "rename-spans",
+            nd,
+            "--from",
+            "v1_",
+            "--to",
+            "v2_",
+            "--bogus",
+        ],
+    ] {
+        assert_eq!(run(bad).status.code(), Some(1));
+    }
+    let _ = f.iter().map(std::fs::remove_file).count();
+}
