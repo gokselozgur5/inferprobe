@@ -42,3 +42,40 @@ fn test_stats_constant_ascii_histogram_and_rejections() {
         );
     }
 }
+
+#[test]
+fn test_parse_latency_samples_valid_formats_and_buckets() {
+    let arr = parse_latency_samples(" [ 1.2, 3.4, 0, 1e1 ] ").expect("array");
+    assert_eq!(arr, vec![1.2, 3.4, 0.0, 10.0]);
+    let obj = parse_latency_samples(
+        r#"{"meta":{"model":"yolo"},"samples_ms":[2.0,4.0,6.0,8.0],"ok":true}"#,
+    )
+    .expect("object");
+    assert_eq!(obj, vec![2.0, 4.0, 6.0, 8.0]);
+    let buckets = build_histogram_buckets(&[0.0, 1.0, 2.0, 3.0]).expect("buckets");
+    assert_eq!(buckets.iter().map(|b| b.count).sum::<usize>(), 4);
+}
+
+#[test]
+fn test_parse_latency_samples_rejects_malformed_and_empty() {
+    for bad in [
+        "",
+        "[]",
+        "{}",
+        "[1.0,]",
+        "[1.0 2.0]",
+        "[NaN]",
+        "[-1.0]",
+        "[\"1.0\"]",
+        "{\"other\":[1.0]}",
+        "{\"samples_ms\":[]}",
+        "{\"samples_ms\":[1.0],}",
+        "{\"samples_ms\":[1.0],\"samples_ms\":[2.0]}",
+        "[1.0] extra",
+    ] {
+        assert!(
+            parse_latency_samples(bad).is_err(),
+            "expected err for {bad}"
+        );
+    }
+}
