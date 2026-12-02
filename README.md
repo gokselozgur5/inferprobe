@@ -9,7 +9,7 @@ Deterministic Edge AI, GPU & Pipeline Profiler with Latency Percentiles, Memory 
 - **Structured Tracing**: Pipeline stage spans with Chrome Trace Event format export (`chrome://tracing` or Perfetto).
 - **CI Regression Gate**: Automated pass/fail policy evaluation comparing baseline and current run metrics.
 - **Wave 2 Telemetry & Reporting**: Zero-dep NDJSON span ingestion, HTML/SVG flamegraphs & latency dashboards, host/GPU telemetry, and subprocess benchmarking.
-- **CLI Suite**: Easy-to-use subcommands: `bench`, `compare`, `diff-traces`, `export-csv`, `filter-trace`, `flame-fold`, `group-by`, `merge-traces`, `budget`, `check-diff`, `check-memory`, `check-trace`, `inspect`, `report`, `ingest`, `run`, `hw`, `doctor`, `stats`, `summary`, `tail-latency`, `timeline`, `top`, `validate`, and `hud`.
+- **CLI Suite**: Easy-to-use subcommands: `bench`, `compare`, `diff-traces`, `export-csv`, `filter-trace`, `flame-fold`, `group-by`, `merge-traces`, `slice-trace`, `budget`, `check-diff`, `check-memory`, `check-trace`, `inspect`, `report`, `ingest`, `run`, `hw`, `doctor`, `stats`, `summary`, `tail-latency`, `timeline`, `top`, `validate`, and `hud`.
 
 ## Workspace Crates
 
@@ -60,6 +60,9 @@ cargo run -p inferprobe-cli -- check-diff baseline_trace.json candidate_trace.js
 
 # Filter trace spans by minimum duration and name substring into a JSON file
 cargo run -p inferprobe-cli -- filter-trace trace.json --min-ms 2.0 --name-contains infer --out filtered.json --json
+
+# Slice trace spans whose start_us falls within a microsecond window into a JSON file
+cargo run -p inferprobe-cli -- slice-trace trace.json --start-us 1000 --end-us 5000 --out sliced.json --json
 
 # Merge two or more trace/NDJSON files deterministically into a single JSON array
 cargo run -p inferprobe-cli -- merge-traces trace1.json trace2.ndjson --out merged.json --json
