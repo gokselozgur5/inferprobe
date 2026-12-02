@@ -5,20 +5,6 @@ use std::process;
 
 use inferprobe_core::{compare_reports, parse_bench_report, ComparePolicy, CompareReport};
 
-/// Legacy entry point kept until strict compare flag parsing lands.
-pub fn exec_compare(base_p: &str, curr_p: &str, p99_th: Option<f64>, mean_th: Option<f64>) {
-    let policy = if p99_th.is_none() && mean_th.is_none() {
-        ComparePolicy::default()
-    } else {
-        ComparePolicy {
-            max_regression_pct: None,
-            max_p99_pct: Some(p99_th.unwrap_or(10.0)),
-            max_mean_pct: Some(mean_th.unwrap_or(5.0)),
-        }
-    };
-    exec_compare_with_policy(base_p, curr_p, &policy, false);
-}
-
 /// Evaluates baseline vs candidate reports under `policy` and prints text or JSON.
 pub fn exec_compare_with_policy(base_p: &str, cand_p: &str, policy: &ComparePolicy, json: bool) {
     let b_str = read_report_file(base_p, "baseline");

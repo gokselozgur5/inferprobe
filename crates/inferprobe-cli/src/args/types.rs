@@ -1,5 +1,7 @@
 //! CLI command enumeration definitions.
 
+use super::parse_compare::CompareArgs;
+
 #[derive(Debug, PartialEq)]
 pub enum CliCommand {
     Bench {
@@ -14,12 +16,7 @@ pub enum CliCommand {
         max_p99_ms: Option<f64>,
         json: bool,
     },
-    Compare {
-        baseline_file: String,
-        current_file: String,
-        max_p99_pct: Option<f64>,
-        max_mean_pct: Option<f64>,
-    },
+    Compare(CompareArgs),
     Inspect {
         file: String,
     },

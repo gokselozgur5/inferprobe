@@ -15,7 +15,7 @@ use std::process;
 
 use args::{parse_cli_args, CliCommand};
 use cmd_bench::exec_bench_cmd;
-use cmd_compare::{exec_compare, parse_key};
+use cmd_compare::{exec_compare_with_policy, parse_key};
 use cmd_hud::exec_hud;
 use cmd_hw::exec_hw;
 use cmd_ingest::exec_ingest;
@@ -43,13 +43,13 @@ fn main() {
         }) => {
             exec_bench_cmd(&cmd, &args, runs, max_p99_ms, json);
         }
-        Ok(CliCommand::Compare {
-            baseline_file,
-            current_file,
-            max_p99_pct,
-            max_mean_pct,
-        }) => {
-            exec_compare(&baseline_file, &current_file, max_p99_pct, max_mean_pct);
+        Ok(CliCommand::Compare(opts)) => {
+            exec_compare_with_policy(
+                &opts.baseline_file,
+                &opts.candidate_file,
+                &opts.policy(),
+                opts.json,
+            );
         }
         Ok(CliCommand::Inspect { file }) => exec_inspect(&file),
         Ok(CliCommand::Report {
@@ -89,7 +89,7 @@ fn print_usage() {
     println!("  inferprobe bench [--iterations N] [--out FILE] [--chrome-trace FILE]");
     println!("  inferprobe bench --runs <N> [--max-p99-ms <MS>] [--json] -- <cmd...>");
     println!(
-        "  inferprobe compare <baseline.json> <current.json> [--max-p99-pct F] [--max-mean-pct F]"
+        "  inferprobe compare <baseline.json> <candidate.json> [--max-regression-pct P] [--json]"
     );
     println!("  inferprobe inspect <trace.json>");
     println!("  inferprobe report <trace.json> --out <report.html>");
