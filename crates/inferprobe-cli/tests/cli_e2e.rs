@@ -1844,3 +1844,49 @@ fn test_cli_check_diff_pass_json_ndjson_and_help() {
     ));
     let _ = f.iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_check_diff_regressions_chrome_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let f = ["base.json", "cand.json", "empty.json", "bad.json"]
+        .map(|n| tmp.join(format!("inferprobe_cd_err_{n}")));
+    let payloads = [
+        r#"{"traceEvents":[{"name":"prep","cat":"c","ph":"X","ts":0,"dur":2000},{"name":"infer","cat":"c","ph":"X","ts":2000,"dur":2000}]}"#,
+        r#"{"spans":[{"name":"prep","stage":"in","start_us":0,"duration_us":2500},{"name":"infer","stage":"gpu","start_us":2500,"duration_us":4000}]}"#,
+        r#"{"spans":[]}"#,
+        "{bad",
+    ];
+    for (p, s) in f.iter().zip(payloads) {
+        std::fs::write(p, s).unwrap();
+    }
+    let (b, c) = (f[0].to_str().unwrap(), f[1].to_str().unwrap());
+    let run = |a: &[&str]| Command::new(bin).args(a).output().unwrap();
+    let fail_json = run(&["check-diff", b, c, "--json"]);
+    assert_eq!(fail_json.status.code(), Some(1));
+    let j = String::from_utf8_lossy(&fail_json.stdout);
+    assert!(j.contains("\"passed\":false") && j.contains("\"regression_count\":2"));
+    assert!(j.find("\"name\":\"infer\"").unwrap() < j.find("\"name\":\"prep\"").unwrap());
+
+    let fail_text = run(&["check-diff", b, c, "--max-regression-pct", "30"]);
+    assert_eq!(fail_text.status.code(), Some(1));
+    let t = String::from_utf8_lossy(&fail_text.stdout);
+    assert!(
+        t.contains("[FAIL] infer +100.00%")
+            && t.contains("STATUS: FAILED (1/2 span names regressed)")
+    );
+
+    for bad in [
+        &["check-diff"][..],
+        &["check-diff", b],
+        &["check-diff", "missing_cd_46.json", c],
+        &["check-diff", b, f[2].to_str().unwrap()],
+        &["check-diff", f[3].to_str().unwrap(), c],
+        &["check-diff", b, c, "--max-regression-pct", "-1"],
+        &["check-diff", b, c, "--max-regression-pct", "NaN"],
+        &["check-diff", b, c, "--bogus"],
+    ] {
+        assert_eq!(run(bad).status.code(), Some(1));
+    }
+    let _ = f.iter().map(std::fs::remove_file).count();
+}
