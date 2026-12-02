@@ -11,34 +11,19 @@ pub struct DiffTracesArgs {
 
 /// Parses `inferprobe diff-traces <baseline.json> <candidate.json> [--limit N] [--json]`.
 pub fn parse_diff_traces(args: &[String]) -> Result<DiffTracesArgs, String> {
-    let (mut files, mut limit, mut json, mut i) = (Vec::new(), None, false, 0);
-    while i < args.len() {
-        match args[i].as_str() {
-            "--limit" if limit.is_some() => return Err("duplicate flag '--limit'".into()),
-            "--limit" => limit = Some(super::parse_limit(args, &mut i)?),
-            "--json" if json => return Err("duplicate flag '--json'".into()),
-            "--json" => {
-                json = true;
-                i += 1;
+    let mut limit = None;
+    let (baseline_file, candidate_file, json) =
+        super::parse_two_trace_args(args, "diff-traces", |a, i| match a[*i].as_str() {
+            "--limit" if limit.is_some() => Err("duplicate flag '--limit'".into()),
+            "--limit" => {
+                limit = Some(super::parse_limit(a, i)?);
+                Ok(true)
             }
-            other if other.starts_with('-') => {
-                return Err(format!("unknown diff-traces flag '{other}'"))
-            }
-            path => {
-                files.push(path.to_string());
-                i += 1;
-            }
-        }
-    }
-    if files.len() < 2 {
-        return Err("diff-traces requires <baseline.json> <candidate.json>".into());
-    }
-    if files.len() > 2 {
-        return Err(format!("unexpected diff-traces argument '{}'", files[2]));
-    }
+            _ => Ok(false),
+        })?;
     Ok(DiffTracesArgs {
-        baseline_file: files.remove(0),
-        candidate_file: files.remove(0),
+        baseline_file,
+        candidate_file,
         limit: limit.unwrap_or(10),
         json,
     })
