@@ -1,5 +1,9 @@
 //! Deterministic span name prefix normalization for execution traces.
 
+mod format;
+
+pub use format::format_renamed_spans_json;
+
 use crate::trace::Span;
 
 /// Summary counts and spans returned by [`rename_span_prefixes`].
