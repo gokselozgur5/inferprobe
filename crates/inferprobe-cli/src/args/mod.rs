@@ -8,6 +8,7 @@ pub mod parse_diff_traces;
 pub mod parse_doctor;
 pub mod parse_export_csv;
 pub mod parse_filter_trace;
+pub mod parse_flame_fold;
 pub mod parse_group_by;
 pub mod parse_hud;
 pub mod parse_merge_traces;
@@ -31,6 +32,7 @@ use parse_diff_traces::parse_diff_traces;
 use parse_doctor::parse_doctor;
 use parse_export_csv::parse_export_csv;
 use parse_filter_trace::parse_filter_trace;
+use parse_flame_fold::parse_flame_fold;
 use parse_group_by::parse_group_by;
 use parse_hud::parse_hud;
 use parse_merge_traces::parse_merge_traces;
@@ -56,6 +58,7 @@ pub fn parse_cli_args(args: &[String]) -> Result<CliCommand, String> {
         "diff-traces" => parse_diff_traces(&args[2..]).map(CliCommand::DiffTraces),
         "export-csv" => parse_export_csv(&args[2..]).map(CliCommand::ExportCsv),
         "filter-trace" => parse_filter_trace(&args[2..]).map(CliCommand::FilterTrace),
+        "flame-fold" => parse_flame_fold(&args[2..]).map(CliCommand::FlameFold),
         "group-by" => parse_group_by(&args[2..]).map(CliCommand::GroupBy),
         "inspect" => parse_inspect(&args[2..]),
         "merge-traces" => parse_merge_traces(&args[2..]).map(CliCommand::MergeTraces),
