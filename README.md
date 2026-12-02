@@ -9,7 +9,7 @@ Deterministic Edge AI, GPU & Pipeline Profiler with Latency Percentiles, Memory 
 - **Structured Tracing**: Pipeline stage spans with Chrome Trace Event format export (`chrome://tracing` or Perfetto).
 - **CI Regression Gate**: Automated pass/fail policy evaluation comparing baseline and current run metrics.
 - **Wave 2 Telemetry & Reporting**: Zero-dep NDJSON span ingestion, HTML/SVG flamegraphs & latency dashboards, host/GPU telemetry, and subprocess benchmarking.
-- **CLI Suite**: Easy-to-use subcommands: `bench`, `compare`, `diff-traces`, `budget`, `inspect`, `report`, `ingest`, `run`, `hw`, `doctor`, `stats`, `top`, and `hud`.
+- **CLI Suite**: Easy-to-use subcommands: `bench`, `compare`, `diff-traces`, `budget`, `check-trace`, `inspect`, `report`, `ingest`, `run`, `hw`, `doctor`, `stats`, `top`, and `hud`.
 
 ## Workspace Crates
 
@@ -60,6 +60,9 @@ cargo run -p inferprobe-cli -- compare baseline.json candidate.json --max-regres
 
 # Gate a single report against absolute p50/p95/p99 latency and peak RSS limits
 cargo run -p inferprobe-cli -- budget baseline.json --max-p99-ms 10.0 --max-rss-mb 256 --json
+
+# Gate individual trace spans against per-span latency and peak RSS limits
+cargo run -p inferprobe-cli -- check-trace trace.json --max-span-ms 5.0 --max-rss-mb 64 --json
 ```
 
 ## Verification
