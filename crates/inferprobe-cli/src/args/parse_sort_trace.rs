@@ -17,3 +17,43 @@ pub fn parse_sort_trace(args: &[String]) -> Result<SortTraceArgs, String> {
         json,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::args::{parse_cli_args, CliCommand};
+
+    fn s(items: &[&str]) -> Vec<String> {
+        items.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn test_parse_sort_trace_valid_and_dispatch() {
+        let def = parse_sort_trace(&s(&["trace.json"])).expect("defaults");
+        assert_eq!(
+            def,
+            SortTraceArgs {
+                trace_file: "trace.json".into(),
+                out_file: None,
+                json: false,
+            }
+        );
+        let full = parse_cli_args(&s(&[
+            "inferprobe",
+            "sort-trace",
+            "--json",
+            "--out",
+            "sorted.json",
+            "t.json",
+        ]))
+        .expect("dispatches sort-trace");
+        assert_eq!(
+            full,
+            CliCommand::SortTrace(SortTraceArgs {
+                trace_file: "t.json".into(),
+                out_file: Some("sorted.json".into()),
+                json: true,
+            })
+        );
+    }
+}
