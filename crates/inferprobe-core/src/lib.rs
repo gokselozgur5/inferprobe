@@ -21,7 +21,7 @@ pub mod top;
 pub mod trace;
 
 pub use budget::{evaluate_budget, BudgetCheck, BudgetPolicy, BudgetReport};
-pub use check_trace::{SpanViolation, TraceCheckReport};
+pub use check_trace::{check_trace_outliers, SpanViolation, TraceCheckReport};
 pub use compare::{
     compare_reports, parse_bench_report, BenchReportMetrics, ComparePolicy, CompareReport,
 };
