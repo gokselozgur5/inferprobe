@@ -65,6 +65,7 @@ fn main() {
             html_file,
         }) => exec_run(&cmd, &args, iterations, out_file, html_file),
         Ok(CliCommand::Hw) => exec_hw(),
+        Ok(CliCommand::Hud { .. }) => {}
         Ok(CliCommand::Help) => print_usage(),
         Err(err) => {
             eprintln!("Error: {}", err);
