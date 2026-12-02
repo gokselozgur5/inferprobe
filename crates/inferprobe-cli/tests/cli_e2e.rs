@@ -2809,3 +2809,41 @@ fn test_cli_check_order_ndjson_chrome_and_errors() {
     }
     let _ = f.iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_sort_trace_out_json_text_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let trace = tmp.join("inferprobe_sort_in.json");
+    let out = tmp.join("inferprobe_sort_out.json");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"prep","stage":"in","start_us":0,"duration_us":100,"device":"cpu","rss_kb":512},{"name":"b","stage":"gpu","start_us":500,"duration_us":400,"device":"gpu:0","rss_kb":4096},{"name":"post","stage":"out","start_us":2000,"duration_us":300,"device":"cpu","rss_kb":1024},{"name":"a","stage":"gpu","start_us":500,"duration_us":200,"device":"gpu:0","rss_kb":2048}]}"#,
+    )
+    .unwrap();
+    let (p, out_p) = (trace.to_str().unwrap(), out.to_str().unwrap());
+    let run = |a: &[&str]| Command::new(bin).args(a).output().unwrap();
+
+    let json_cmd = run(&["sort-trace", p, "--out", out_p, "--json"]);
+    assert!(json_cmd.status.success());
+    let j = String::from_utf8_lossy(&json_cmd.stdout);
+    assert!(j.contains("\"total_spans\":4,\"reordered_count\":3,\"was_already_sorted\":false"));
+    let saved = std::fs::read_to_string(&out).unwrap();
+    assert!(saved.starts_with('[') && saved.ends_with(']'));
+    assert!(saved.find("\"name\":\"prep\"").unwrap() < saved.find("\"name\":\"a\"").unwrap());
+    assert!(saved.find("\"name\":\"a\"").unwrap() < saved.find("\"name\":\"b\"").unwrap());
+    assert!(saved.find("\"name\":\"b\"").unwrap() < saved.find("\"name\":\"post\"").unwrap());
+    assert!(
+        String::from_utf8_lossy(&run(&["check-order", out_p, "--json"]).stdout)
+            .contains("\"passed\":true,\"total_spans\":4,\"violation_count\":0")
+    );
+
+    let text_cmd = run(&["sort-trace", out_p]);
+    assert!(text_cmd.status.success());
+    let t = String::from_utf8_lossy(&text_cmd.stdout);
+    assert!(t.contains("inferprobe sort-trace (spans=4, reordered=0, already_sorted=true)"));
+    assert!(t.contains("#2 a") && t.contains("#3 b"));
+    assert!(String::from_utf8_lossy(&run(&["--help"]).stdout)
+        .contains("inferprobe sort-trace <trace.json> [--out <path>] [--json]"));
+    let _ = [trace, out].iter().map(std::fs::remove_file).count();
+}
