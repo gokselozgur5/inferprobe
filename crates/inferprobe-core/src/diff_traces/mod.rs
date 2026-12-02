@@ -1,6 +1,8 @@
 //! Per-span latency diffing and regression ranking across two execution traces.
 
 mod format;
+#[cfg(test)]
+mod tests;
 
 use std::collections::BTreeMap;
 
