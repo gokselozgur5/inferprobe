@@ -17,7 +17,7 @@ pub mod sys_telemetry;
 pub mod telemetry;
 pub mod trace;
 
-pub use budget::{BudgetCheck, BudgetPolicy, BudgetReport};
+pub use budget::{evaluate_budget, BudgetCheck, BudgetPolicy, BudgetReport};
 pub use compare::{
     compare_reports, parse_bench_report, BenchReportMetrics, ComparePolicy, CompareReport,
 };
