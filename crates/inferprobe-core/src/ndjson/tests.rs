@@ -77,3 +77,17 @@ fn test_skip_nested_object_with_strings() {
     assert_eq!(session.len(), 1);
     assert_eq!(session.spans()[0].name, "op");
 }
+
+#[test]
+fn test_parse_top_level_span_array_and_reject_malformed() {
+    let arr = r#"[{"name":"prep","stage":"in","start_us":10,"duration_us":20,"device":"cpu","rss_kb":512},{"name":"infer","stage":"gpu","start_us":30,"duration_us":40,"device":"gpu:0","rss_kb":1024}]"#;
+    let session = crate::ndjson::parse_trace_json_or_ndjson(arr).expect("parse span array");
+    assert_eq!(session.len(), 2);
+    assert_eq!(session.spans()[1].device, "gpu:0");
+
+    assert!(crate::ndjson::parse_trace_json_or_ndjson("[]")
+        .unwrap()
+        .is_empty());
+    assert!(crate::ndjson::parse_trace_json_or_ndjson("[{\"name\":\"a\"]").is_err());
+    assert!(crate::ndjson::parse_trace_json_or_ndjson("[] extra").is_err());
+}
