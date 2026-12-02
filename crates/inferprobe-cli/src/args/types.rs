@@ -7,6 +7,7 @@ use super::parse_check_gap::CheckGapArgs;
 use super::parse_check_memory::CheckMemoryArgs;
 use super::parse_check_names::CheckNamesArgs;
 use super::parse_check_order::CheckOrderArgs;
+use super::parse_check_total::CheckTotalArgs;
 use super::parse_check_trace::CheckTraceArgs;
 use super::parse_compare::CompareArgs;
 use super::parse_concurrency_peak::ConcurrencyPeakArgs;
@@ -50,6 +51,7 @@ pub enum CliCommand {
     CheckMemory(CheckMemoryArgs),
     CheckNames(CheckNamesArgs),
     CheckOrder(CheckOrderArgs),
+    CheckTotal(CheckTotalArgs),
     CheckTrace(CheckTraceArgs),
     Compare(CompareArgs),
     ConcurrencyPeak(ConcurrencyPeakArgs),

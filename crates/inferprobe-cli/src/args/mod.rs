@@ -7,6 +7,7 @@ pub mod parse_check_gap;
 pub mod parse_check_memory;
 pub mod parse_check_names;
 pub mod parse_check_order;
+pub mod parse_check_total;
 pub mod parse_check_trace;
 pub mod parse_compare;
 pub mod parse_concurrency_peak;
@@ -44,6 +45,7 @@ use parse_check_gap::parse_check_gap;
 use parse_check_memory::parse_check_memory;
 use parse_check_names::parse_check_names;
 use parse_check_order::parse_check_order;
+use parse_check_total::parse_check_total;
 use parse_check_trace::parse_check_trace;
 use parse_compare::parse_compare;
 use parse_concurrency_peak::parse_concurrency_peak;
@@ -84,6 +86,7 @@ pub fn parse_cli_args(args: &[String]) -> Result<CliCommand, String> {
         "check-memory" => parse_check_memory(&args[2..]).map(CliCommand::CheckMemory),
         "check-names" => parse_check_names(&args[2..]).map(CliCommand::CheckNames),
         "check-order" => parse_check_order(&args[2..]).map(CliCommand::CheckOrder),
+        "check-total" => parse_check_total(&args[2..]).map(CliCommand::CheckTotal),
         "check-trace" => parse_check_trace(&args[2..]).map(CliCommand::CheckTrace),
         "compare" => parse_compare(&args[2..]).map(CliCommand::Compare),
         "concurrency-peak" => parse_concurrency_peak(&args[2..]).map(CliCommand::ConcurrencyPeak),
