@@ -12,6 +12,7 @@ use super::parse_merge_traces::MergeTracesArgs;
 use super::parse_summary::SummaryArgs;
 use super::parse_tail_latency::TailLatencyArgs;
 use super::parse_top::TopArgs;
+use super::parse_validate::ValidateArgs;
 
 #[derive(Debug, PartialEq)]
 pub enum CliCommand {
@@ -65,6 +66,7 @@ pub enum CliCommand {
     Summary(SummaryArgs),
     TailLatency(TailLatencyArgs),
     Top(TopArgs),
+    Validate(ValidateArgs),
     Hud {
         ticks: Option<usize>,
         interval_ms: u64,
