@@ -1,5 +1,7 @@
 //! Deterministic sweep-line peak concurrency analysis for execution traces.
 
+mod format;
+
 use crate::trace::Span;
 
 /// Aggregated peak concurrency metrics and optional ceiling gate result.
