@@ -33,3 +33,41 @@ pub fn parse_throughput(args: &[String]) -> Result<ThroughputArgs, String> {
         json,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::args::{parse_cli_args, CliCommand};
+
+    fn s(items: &[&str]) -> Vec<String> {
+        items.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn test_parse_throughput_valid_flags_and_dispatch() {
+        assert_eq!(
+            parse_throughput(&s(&["t.json"])).unwrap(),
+            ThroughputArgs {
+                trace_file: "t.json".into(),
+                min_ops_per_sec: None,
+                json: false,
+            }
+        );
+        assert_eq!(
+            parse_cli_args(&s(&[
+                "inferprobe",
+                "throughput",
+                "--json",
+                "--min-ops-sec",
+                "250.5",
+                "t.json"
+            ]))
+            .unwrap(),
+            CliCommand::Throughput(ThroughputArgs {
+                trace_file: "t.json".into(),
+                min_ops_per_sec: Some(250.5),
+                json: true,
+            })
+        );
+    }
+}
