@@ -1279,3 +1279,57 @@ fn test_cli_check_memory_breaches_and_errors() {
     }
     let _ = [chrome, zero, bad].iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_group_by_text_json_ndjson_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let trace = tmp.join("inferprobe_groupby_trace.json");
+    let ndjson = tmp.join("inferprobe_groupby_spans.ndjson");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"prep","stage":"in","start_us":0,"duration_us":1000},{"name":"matmul","stage":"gpu","start_us":1000,"duration_us":2000},{"name":"matmul","stage":"gpu","start_us":3000,"duration_us":4000},{"name":"post","stage":"out","start_us":7000,"duration_us":3000}]}"#,
+    )
+    .unwrap();
+    std::fs::write(
+        &ndjson,
+        "{\"name\":\"a\",\"stage\":\"s\",\"start_us\":0,\"duration_us\":1000}\n{\"name\":\"b\",\"stage\":\"s\",\"start_us\":1000,\"duration_us\":3000}\n{\"name\":\"a\",\"stage\":\"s\",\"start_us\":4000,\"duration_us\":1000}\n",
+    )
+    .unwrap();
+
+    let text_out = Command::new(bin)
+        .args(["group-by", trace.to_str().unwrap(), "--limit", "2"])
+        .output()
+        .unwrap();
+    assert!(text_out.status.success());
+    let text = String::from_utf8_lossy(&text_out.stdout);
+    assert!(text.contains(
+        "inferprobe group-by (showing 2/3 span names, spans=4, sort_by=total, total=10.000ms)"
+    ));
+    assert!(text.contains("#1      6.000ms ( 60.0%) matmul [count=2, avg=3.000ms, max=4.000ms]"));
+    assert!(text.contains("#2      3.000ms ( 30.0%) post [count=1, avg=3.000ms, max=3.000ms]"));
+    assert!(!text.contains("#3"));
+
+    let json_out = Command::new(bin)
+        .args([
+            "group-by",
+            ndjson.to_str().unwrap(),
+            "--sort-by",
+            "count",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(json_out.status.success());
+    let json = String::from_utf8_lossy(&json_out.stdout);
+    assert!(json
+        .contains("\"total_spans\":3,\"unique_span_names\":2,\"limit\":10,\"sort_by\":\"count\""));
+    assert!(json.contains("\"rank\":1,\"name\":\"a\",\"count\":2,\"total_ms\":2.000"));
+    assert!(json.contains("\"rank\":2,\"name\":\"b\",\"count\":1,\"total_ms\":3.000"));
+
+    let help = Command::new(bin).arg("--help").output().unwrap();
+    assert!(String::from_utf8_lossy(&help.stdout).contains(
+        "inferprobe group-by <trace.json> [--sort-by total|count|avg|max] [--limit N] [--json]"
+    ));
+    let _ = [trace, ndjson].iter().map(std::fs::remove_file).count();
+}
