@@ -270,3 +270,35 @@ pub(crate) fn parse_trace_out_args(
         out,
     ))
 }
+
+pub(crate) fn parse_two_trace_args<F>(
+    args: &[String],
+    cmd: &str,
+    mut on_flag: F,
+) -> Result<(String, String, bool), String>
+where
+    F: FnMut(&[String], &mut usize) -> Result<bool, String>,
+{
+    let (mut files, mut json, mut i) = (Vec::new(), false, 0);
+    while i < args.len() {
+        if on_flag(args, &mut i)? {
+            continue;
+        }
+        match args[i].as_str() {
+            "--json" if json => return Err("duplicate flag '--json'".into()),
+            "--json" => (json, i) = (true, i + 1),
+            f if f.starts_with('-') => return Err(format!("unknown {cmd} flag '{f}'")),
+            p => {
+                files.push(p.to_string());
+                i += 1;
+            }
+        }
+    }
+    if files.len() < 2 {
+        return Err(format!("{cmd} requires <baseline.json> <candidate.json>"));
+    }
+    if files.len() > 2 {
+        return Err(format!("unexpected {cmd} argument '{}'", files[2]));
+    }
+    Ok((files.remove(0), files.remove(0), json))
+}
