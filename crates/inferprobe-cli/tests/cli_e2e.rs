@@ -2419,3 +2419,50 @@ fn test_cli_throughput_pass_breach_json_and_help() {
         .contains("inferprobe throughput <trace.json> [--min-ops-sec X] [--json]"));
     let _ = std::fs::remove_file(&trace);
 }
+
+#[test]
+fn test_cli_throughput_ndjson_chrome_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let f = ["in.ndjson", "ch.json", "zr.json", "em.json", "bad.json"]
+        .map(|n| tmp.join(format!("inferprobe_tp_err_{n}")));
+    let payloads = [
+        "{\"name\":\"prep\",\"stage\":\"in\",\"start_us\":0,\"duration_us\":500}\n{\"name\":\"infer\",\"stage\":\"gpu\",\"start_us\":500,\"duration_us\":1500}\n",
+        r#"{"traceEvents":[{"name":"a","cat":"c","ph":"X","ts":200,"dur":1000},{"name":"b","cat":"c","ph":"X","ts":1200,"dur":1000}]}"#,
+        r#"{"spans":[{"name":"z","stage":"s","start_us":500,"duration_us":0}]}"#,
+        r#"{"spans":[]}"#,
+        "{bad",
+    ];
+    for (p, s) in f.iter().zip(payloads) {
+        std::fs::write(p, s).unwrap();
+    }
+    let p: Vec<_> = f.iter().map(|x| x.to_str().unwrap()).collect();
+    let run = |a: &[&str]| Command::new(bin).args(a).output().unwrap();
+
+    let nd = run(&["throughput", p[0], "--min-ops-sec", "1000", "--json"]);
+    assert!(
+        nd.status.success()
+            && String::from_utf8_lossy(&nd.stdout).contains(
+                "\"passed\":true,\"span_count\":2,\"wall_clock_ms\":2.000,\"ops_per_sec\":1000.000"
+            )
+    );
+
+    let ch = run(&["throughput", p[1], "--json"]);
+    assert!(ch.status.success()
+        && String::from_utf8_lossy(&ch.stdout)
+            .contains("\"passed\":true,\"span_count\":2,\"wall_clock_ms\":2.000,\"ops_per_sec\":1000.000,\"min_ops_per_sec\":null"));
+
+    for bad in [
+        &["throughput"][..],
+        &["throughput", "missing_tp_56.json"],
+        &["throughput", p[2]],
+        &["throughput", p[3]],
+        &["throughput", p[4]],
+        &["throughput", p[0], "--min-ops-sec", "-1"],
+        &["throughput", p[0], "--min-ops-sec", "NaN"],
+        &["throughput", p[0], "--bogus"],
+    ] {
+        assert_eq!(run(bad).status.code(), Some(1));
+    }
+    let _ = f.iter().map(std::fs::remove_file).count();
+}
