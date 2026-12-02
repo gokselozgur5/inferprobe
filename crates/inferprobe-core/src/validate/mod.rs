@@ -1,5 +1,7 @@
 //! Schema and invariant validation for execution traces.
 
+mod format;
+
 use std::collections::BTreeSet;
 
 use crate::ndjson::parse_trace_json_or_ndjson;
