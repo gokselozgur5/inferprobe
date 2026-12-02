@@ -52,3 +52,75 @@ pub fn parse_group_by(args: &[String]) -> Result<GroupByArgs, String> {
         json,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::args::{parse_cli_args, CliCommand};
+
+    fn s(items: &[&str]) -> Vec<String> {
+        items.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn test_parse_group_by_valid_defaults_and_dispatch() {
+        let def = parse_group_by(&s(&["trace.json"])).expect("defaults");
+        assert_eq!(
+            def,
+            GroupByArgs {
+                trace_file: "trace.json".into(),
+                sort_by: GroupSortBy::Total,
+                limit: 10,
+                json: false,
+            }
+        );
+        for (raw, expected) in [
+            ("total", GroupSortBy::Total),
+            ("count", GroupSortBy::Count),
+            ("avg", GroupSortBy::Avg),
+            ("max", GroupSortBy::Max),
+        ] {
+            let cmd = parse_cli_args(&s(&[
+                "inferprobe",
+                "group-by",
+                "--json",
+                "--sort-by",
+                raw,
+                "--limit",
+                "4",
+                "t.json",
+            ]))
+            .expect("dispatches group-by");
+            assert_eq!(
+                cmd,
+                CliCommand::GroupBy(GroupByArgs {
+                    trace_file: "t.json".into(),
+                    sort_by: expected,
+                    limit: 4,
+                    json: true,
+                })
+            );
+        }
+    }
+
+    #[test]
+    fn test_parse_group_by_rejects_invalid_flags_and_inputs() {
+        for bad in [
+            &[][..],
+            &["--json"],
+            &["t.json", "--sort-by"],
+            &["t.json", "--sort-by", "p99"],
+            &["t.json", "--sort-by", "avg", "--sort-by", "max"],
+            &["t.json", "--limit"],
+            &["t.json", "--limit", "0"],
+            &["t.json", "--limit", "-1"],
+            &["t.json", "--limit", "abc"],
+            &["t.json", "--limit", "2", "--limit", "3"],
+            &["t.json", "--json", "--json"],
+            &["t.json", "--bogus"],
+            &["a.json", "b.json"],
+        ] {
+            assert!(parse_group_by(&s(bad)).is_err(), "expected err for {bad:?}");
+        }
+    }
+}
