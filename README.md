@@ -40,8 +40,11 @@ cargo run -p inferprobe-cli -- hud --ticks 5 --interval-ms 500
 # Inspect trace or metrics
 cargo run -p inferprobe-cli -- inspect baseline.json
 
-# Evaluate regression between runs
-cargo run -p inferprobe-cli -- compare baseline.json current.json --max-p99-pct 10.0 --max-mean-pct 5.0
+# Run command benchmark and capture JSON metrics
+cargo run -p inferprobe-cli -- bench --runs 5 --json -- echo "infer" > baseline.json
+
+# Evaluate p50/p95/p99 regression between baseline and candidate reports
+cargo run -p inferprobe-cli -- compare baseline.json candidate.json --max-regression-pct 10.0 --json
 ```
 
 ## Verification
