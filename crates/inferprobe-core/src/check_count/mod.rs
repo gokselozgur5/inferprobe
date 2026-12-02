@@ -1,5 +1,7 @@
 //! Trace span-count bounds gating (`--min` and `--max`).
 
+mod format;
+
 use crate::trace::Span;
 
 /// Aggregated span-count bounds gate report across an execution trace.
