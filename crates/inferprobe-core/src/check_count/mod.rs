@@ -1,6 +1,8 @@
 //! Trace span-count bounds gating (`--min` and `--max`).
 
 mod format;
+#[cfg(test)]
+mod tests;
 
 use crate::trace::Span;
 
