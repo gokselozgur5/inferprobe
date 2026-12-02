@@ -82,6 +82,26 @@ impl DoctorReport {
             items.join(","),
         )
     }
+
+    /// Formats a human-readable multi-line readiness summary.
+    pub fn to_text(&self) -> String {
+        let mut out = format!("inferprobe doctor (platform: {})\n", self.platform);
+        let (mut warns, mut fails) = (0usize, 0usize);
+        for c in &self.checks {
+            match c.status {
+                CheckStatus::Warn => warns += 1,
+                CheckStatus::Fail => fails += 1,
+                CheckStatus::Pass => {}
+            }
+            let tag = c.status.as_str().to_ascii_uppercase();
+            out.push_str(&format!("[{tag}] {}: {}\n", c.name, c.detail));
+        }
+        let summary = if self.passed { "READY" } else { "FAILED" };
+        out.push_str(&format!(
+            "STATUS: {summary} ({fails} failed, {warns} warnings)\n"
+        ));
+        out
+    }
 }
 
 /// Evaluates GPU tooling availability with Apple Silicon and CPU fallbacks.
@@ -278,6 +298,11 @@ mod tests {
             j.contains(r#""platform":"linux-\"edge\"""#)
                 && j.contains(r#""passed":false"#)
                 && j.contains(r#""status":"fail""#)
+        );
+        let txt = rep.to_text();
+        assert!(
+            txt.contains("[FAIL] host_hardware:")
+                && txt.contains("STATUS: FAILED (3 failed, 1 warnings)")
         );
     }
 
