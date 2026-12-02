@@ -30,20 +30,6 @@ impl CompareArgs {
     }
 }
 
-fn parse_pct(args: &[String], i: &mut usize, flag: &str) -> Result<f64, String> {
-    let raw = args
-        .get(*i + 1)
-        .ok_or_else(|| format!("{flag} requires a value"))?;
-    let val: f64 = raw
-        .parse()
-        .map_err(|_| format!("invalid {flag} value '{raw}'"))?;
-    if !val.is_finite() || val < 0.0 {
-        return Err(format!("{flag} must be finite and >= 0, got {val}"));
-    }
-    *i += 2;
-    Ok(val)
-}
-
 /// Parses `inferprobe compare <baseline.json> <candidate.json> [--max-regression-pct P] [--json]`.
 pub fn parse_compare(args: &[String]) -> Result<CompareArgs, String> {
     let (mut files, mut max_reg, mut max_p99, mut max_mean, mut json, mut i) =
@@ -51,10 +37,18 @@ pub fn parse_compare(args: &[String]) -> Result<CompareArgs, String> {
     while i < args.len() {
         match args[i].as_str() {
             "--max-regression-pct" => {
-                max_reg = Some(parse_pct(args, &mut i, "--max-regression-pct")?)
+                max_reg = Some(super::parse_nonneg_flag(
+                    args,
+                    &mut i,
+                    "--max-regression-pct",
+                )?)
             }
-            "--max-p99-pct" => max_p99 = Some(parse_pct(args, &mut i, "--max-p99-pct")?),
-            "--max-mean-pct" => max_mean = Some(parse_pct(args, &mut i, "--max-mean-pct")?),
+            "--max-p99-pct" => {
+                max_p99 = Some(super::parse_nonneg_flag(args, &mut i, "--max-p99-pct")?)
+            }
+            "--max-mean-pct" => {
+                max_mean = Some(super::parse_nonneg_flag(args, &mut i, "--max-mean-pct")?)
+            }
             "--json" => {
                 json = true;
                 i += 1;
