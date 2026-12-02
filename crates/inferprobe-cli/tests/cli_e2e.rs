@@ -2553,3 +2553,54 @@ fn test_cli_cardinality_ndjson_chrome_and_errors() {
     }
     let _ = f.iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_check_names_pass_fail_json_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let trace = std::env::temp_dir().join("inferprobe_check_names_trace.json");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"prep","stage":"in","start_us":0,"duration_us":1000,"device":"cpu"},{"name":"debug_fallback_infer","stage":"gpu","start_us":1000,"duration_us":2000,"device":"gpu:0"},{"name":"post","stage":"out","start_us":3000,"duration_us":500,"device":"cpu"}]}"#,
+    )
+    .unwrap();
+    let p = trace.to_str().unwrap();
+    let run = |a: &[&str]| Command::new(bin).args(a).output().unwrap();
+
+    let pass = run(&["check-names", p, "--forbid", "unparam", "--json"]);
+    assert!(pass.status.success());
+    assert!(String::from_utf8_lossy(&pass.stdout)
+        .contains("\"passed\":true,\"total_spans\":3,\"violation_count\":0,\"patterns\":[\"unparam\"],\"violations\":[]"));
+
+    let pass_text = run(&["check-names", p, "--forbid", "unparam"]);
+    assert!(pass_text.status.success());
+    assert!(
+        String::from_utf8_lossy(&pass_text.stdout).contains("STATUS: PASSED (0/3 spans violated)")
+    );
+
+    let fail_json = run(&[
+        "check-names",
+        p,
+        "--forbid",
+        "fallback",
+        "--forbid",
+        "debug",
+        "--json",
+    ]);
+    assert_eq!(fail_json.status.code(), Some(1));
+    let j = String::from_utf8_lossy(&fail_json.stdout);
+    assert!(j.contains("\"passed\":false,\"total_spans\":3,\"violation_count\":1"));
+    assert!(j.contains("\"name\":\"debug_fallback_infer\""));
+    assert!(j.contains("\"matched_patterns\":[\"debug\",\"fallback\"]"));
+
+    let fail_text = run(&["check-names", p, "--forbid", "debug"]);
+    assert_eq!(fail_text.status.code(), Some(1));
+    let t = String::from_utf8_lossy(&fail_text.stdout);
+    assert!(t.contains("[FAIL] #1 debug_fallback_infer [stage=gpu, device=gpu:0]: matched [debug]"));
+    assert!(t.contains("STATUS: FAILED (1/3 spans violated)"));
+
+    let help = run(&["--help"]);
+    assert!(String::from_utf8_lossy(&help.stdout).contains(
+        "inferprobe check-names <trace.json> --forbid <pattern> [--forbid <pattern>...] [--json]"
+    ));
+    let _ = std::fs::remove_file(&trace);
+}
