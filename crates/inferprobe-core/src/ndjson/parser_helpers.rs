@@ -56,3 +56,25 @@ pub fn parse_json_str(chars: &mut Peekable<Chars<'_>>) -> Result<String, String>
     }
     Err("unterminated string literal".into())
 }
+
+/// Parses a strict finite non-negative JSON number token.
+pub fn parse_json_nonneg_f64(chars: &mut Peekable<Chars<'_>>) -> Result<f64, String> {
+    skip_whitespace(chars);
+    let mut buf = String::new();
+    while let Some(&c) = chars.peek() {
+        if c.is_ascii_digit() || matches!(c, '.' | 'e' | 'E' | '+' | '-') {
+            buf.push(c);
+            chars.next();
+        } else {
+            break;
+        }
+    }
+    if buf.starts_with('+') || buf.starts_with('.') || buf.starts_with("-.") || buf.ends_with('.') {
+        return Err(format!("invalid number '{buf}'"));
+    }
+    let val: f64 = buf.parse().map_err(|_| format!("invalid number '{buf}'"))?;
+    if !val.is_finite() || val < 0.0 {
+        return Err(format!("metric must be finite and >= 0, got {val}"));
+    }
+    Ok(if val == 0.0 { 0.0 } else { val })
+}
