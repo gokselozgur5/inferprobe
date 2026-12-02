@@ -62,3 +62,67 @@ pub fn parse_budget(args: &[String]) -> Result<BudgetArgs, String> {
         json,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::args::{parse_cli_args, CliCommand};
+
+    fn s(items: &[&str]) -> Vec<String> {
+        items.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn test_parse_budget_valid_flags_and_dispatch() {
+        let one = parse_budget(&s(&["r.json", "--max-p99-ms", "12.5"])).unwrap();
+        assert!(!one.json && one.report_file == "r.json" && one.policy.max_p99_ms == Some(12.5));
+
+        let all = parse_cli_args(&s(&[
+            "inferprobe",
+            "budget",
+            "--json",
+            "--max-p50-ms",
+            "1.0",
+            "r.json",
+            "--max-p95-ms",
+            "2.0",
+            "--max-p99-ms",
+            "3.0",
+            "--max-rss-mb",
+            "64",
+        ]))
+        .unwrap();
+        assert_eq!(
+            all,
+            CliCommand::Budget(BudgetArgs {
+                report_file: "r.json".into(),
+                policy: BudgetPolicy {
+                    max_p50_ms: Some(1.0),
+                    max_p95_ms: Some(2.0),
+                    max_p99_ms: Some(3.0),
+                    max_rss_mb: Some(64.0),
+                },
+                json: true,
+            })
+        );
+    }
+
+    #[test]
+    fn test_parse_budget_rejects_invalid_and_empty_policies() {
+        for bad in [
+            &[][..],
+            &["r.json"],
+            &["r.json", "--json"],
+            &["--max-p99-ms", "5"],
+            &["r.json", "--max-p99-ms"],
+            &["r.json", "--max-p99-ms", "-1"],
+            &["r.json", "--max-rss-mb", "NaN"],
+            &["r.json", "--max-p50-ms", "1", "--max-p50-ms", "2"],
+            &["r.json", "--max-p95-ms", "1", "--json", "--json"],
+            &["r.json", "--max-p99-ms", "1", "--bogus"],
+            &["a.json", "b.json", "--max-p99-ms", "1"],
+        ] {
+            assert!(parse_budget(&s(bad)).is_err(), "expected err for {bad:?}");
+        }
+    }
+}
