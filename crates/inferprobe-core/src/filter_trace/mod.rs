@@ -1,6 +1,8 @@
 //! Deterministic execution trace span filtering by duration and name substring.
 
 mod format;
+#[cfg(test)]
+mod tests;
 
 pub use format::format_filtered_spans_json;
 
