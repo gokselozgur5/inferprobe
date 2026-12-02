@@ -10,6 +10,8 @@ pub mod proc_collect;
 pub mod ps_parser;
 pub mod sampler;
 pub mod sys_collect;
+#[cfg(test)]
+mod tests;
 
 pub use model::{LiveSnapshot, ProcessDetail, SystemTelemetry};
 pub use sampler::LiveTelemetrySampler;
