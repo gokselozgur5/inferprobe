@@ -1,6 +1,8 @@
 //! Monotonic timestamp order gate for execution traces.
 
 mod format;
+#[cfg(test)]
+mod tests;
 
 use crate::trace::Span;
 
