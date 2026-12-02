@@ -1,5 +1,7 @@
 //! Cumulative and wall-clock total trace duration gating.
 
+mod format;
+
 use crate::timeline::analyze_timeline;
 use crate::trace::Span;
 
