@@ -2891,3 +2891,46 @@ fn test_cli_sort_trace_ndjson_chrome_and_errors() {
     }
     let _ = f.iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_span_histogram_json_text_bins_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let trace = std::env::temp_dir().join("inferprobe_span_hist_trace.json");
+    let body = concat!(
+        r#"{"spans":["#,
+        r#"{"name":"prep","stage":"in","start_us":0,"duration_us":9000,"device":"cpu","rss_kb":512},"#,
+        r#"{"name":"infer","stage":"m","start_us":100,"duration_us":1000,"device":"gpu:0","rss_kb":1024},"#,
+        r#"{"name":"infer","stage":"m","start_us":200,"duration_us":2000,"device":"gpu:0","rss_kb":1024},"#,
+        r#"{"name":"infer","stage":"m","start_us":300,"duration_us":3000,"device":"gpu:0","rss_kb":1024},"#,
+        r#"{"name":"infer","stage":"m","start_us":400,"duration_us":4000,"device":"gpu:0","rss_kb":1024},"#,
+        r#"{"name":"infer","stage":"m","start_us":500,"duration_us":5000,"device":"gpu:0","rss_kb":1024}]}"#,
+    );
+    std::fs::write(&trace, body).unwrap();
+    let tr = trace.to_str().unwrap();
+    let run = |a: &[&str]| Command::new(bin).args(a).output().unwrap();
+
+    let text_cmd = run(&["span-histogram", tr, "--name", "infer"]);
+    assert!(text_cmd.status.success());
+    let t = String::from_utf8_lossy(&text_cmd.stdout);
+    assert!(t.contains("inferprobe span-histogram name=infer count=5"));
+    assert!(t.contains("p50=3.000ms") && t.contains("histogram:\n") && t.contains('#'));
+
+    let json_cmd = run(&[
+        "span-histogram",
+        tr,
+        "--name",
+        "infer",
+        "--bins",
+        "2",
+        "--json",
+    ]);
+    assert!(json_cmd.status.success());
+    let j = String::from_utf8_lossy(&json_cmd.stdout);
+    assert!(j.contains(r#""name":"infer","count":5,"min_ms":1.000,"p50_ms":3.000"#));
+    assert!(j.contains(r#""p95_ms":4.800,"p99_ms":4.960,"max_ms":5.000"#));
+    assert_eq!(j.matches("\"lower_ms\":").count(), 2);
+
+    assert!(String::from_utf8_lossy(&run(&["--help"]).stdout)
+        .contains("inferprobe span-histogram <trace.json> --name <span_name> [--bins N] [--json]"));
+    let _ = std::fs::remove_file(trace);
+}
