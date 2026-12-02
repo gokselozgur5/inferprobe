@@ -3307,3 +3307,42 @@ fn test_cli_check_count_ndjson_and_chrome() {
 
     let _ = [ndjson, chrome].iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_check_count_error_cases() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let f = ["ok.json", "em.json", "bad.json"].map(|n| tmp.join(format!("inferprobe_cc_{n}")));
+    let raw = [
+        r#"{"spans":[{"name":"a","stage":"s","start_us":0,"duration_us":100}]}"#,
+        r#"{"spans":[]}"#,
+        "{bad",
+    ];
+    for (path, body) in f.iter().zip(raw) {
+        std::fs::write(path, body).unwrap();
+    }
+    let p: Vec<_> = f.iter().map(|x| x.to_str().unwrap()).collect();
+    for args in [
+        &["check-count"][..],
+        &["check-count", p[0]],
+        &["check-count", "missing_cc_74.json", "--min", "1"],
+        &["check-count", p[1], "--min", "1"],
+        &["check-count", p[2], "--min", "1"],
+        &["check-count", p[0], "--min", "0"],
+        &["check-count", p[0], "--max", "0"],
+        &["check-count", p[0], "--min", "-1"],
+        &["check-count", p[0], "--min", "3", "--max", "1"],
+        &["check-count", p[0], "--min", "1", "--min", "2"],
+        &["check-count", p[0], "--max", "1", "--max", "2"],
+        &["check-count", p[0], "--min", "1", "--json", "--json"],
+        &["check-count", p[0], "--min", "1", "--bogus"],
+        &["check-count", p[0], p[1], "--min", "1"],
+    ] {
+        assert_eq!(
+            Command::new(bin).args(args).status().unwrap().code(),
+            Some(1),
+            "expected exit 1 for {args:?}"
+        );
+    }
+    let _ = f.iter().map(std::fs::remove_file).count();
+}
