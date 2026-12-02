@@ -294,3 +294,68 @@ fn test_cli_stats_array_object_json_help_and_errors() {
         .map(std::fs::remove_file)
         .count();
 }
+
+#[test]
+fn test_cli_budget_pass_text_json_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let bench_rep = tmp.join("inferprobe_budget_bench.json");
+    let trace_rep = tmp.join("inferprobe_budget_trace.json");
+
+    let bench = Command::new(bin)
+        .args(["bench", "--runs", "2", "--json", "--", "echo", "ok"])
+        .output()
+        .unwrap();
+    assert!(bench.status.success());
+    std::fs::write(&bench_rep, &bench.stdout).unwrap();
+    std::fs::write(
+        &trace_rep,
+        r#"{"spans":[{"name":"inf","stage":"gpu","start_us":0,"duration_us":2000,"rss_kb":32768}]}"#,
+    )
+    .unwrap();
+
+    let text_out = Command::new(bin)
+        .args([
+            "budget",
+            bench_rep.to_str().unwrap(),
+            "--max-p50-ms",
+            "5000",
+            "--max-p95-ms",
+            "5000",
+            "--max-p99-ms",
+            "5000",
+            "--max-rss-mb",
+            "4096",
+        ])
+        .output()
+        .unwrap();
+    assert!(text_out.status.success());
+    let text = String::from_utf8_lossy(&text_out.stdout);
+    assert!(
+        text.contains("[PASS] p50_ms:")
+            && text.contains("STATUS: PASSED (4/4 checks passed, 0 failed)")
+    );
+
+    let json_out = Command::new(bin)
+        .args([
+            "budget",
+            trace_rep.to_str().unwrap(),
+            "--max-p99-ms",
+            "10",
+            "--max-rss-mb",
+            "64",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(json_out.status.success());
+    let json = String::from_utf8_lossy(&json_out.stdout);
+    assert!(json.contains("\"passed\":true") && json.contains("\"metric\":\"rss_mb\""));
+
+    let help = Command::new(bin).arg("--help").output().unwrap();
+    assert!(String::from_utf8_lossy(&help.stdout).contains("inferprobe budget <report.json>"));
+    let _ = [bench_rep, trace_rep]
+        .iter()
+        .map(std::fs::remove_file)
+        .count();
+}
