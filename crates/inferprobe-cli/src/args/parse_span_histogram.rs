@@ -35,3 +35,47 @@ pub fn parse_span_histogram(args: &[String]) -> Result<SpanHistogramArgs, String
         json,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::args::{parse_cli_args, CliCommand};
+
+    fn s(items: &[&str]) -> Vec<String> {
+        items.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn test_parse_span_histogram_valid_and_dispatch() {
+        let def = parse_span_histogram(&s(&["trace.json", "--name", "infer"])).expect("defaults");
+        assert_eq!(
+            def,
+            SpanHistogramArgs {
+                trace_file: "trace.json".into(),
+                name: "infer".into(),
+                bins: 10,
+                json: false,
+            }
+        );
+        let full = parse_cli_args(&s(&[
+            "inferprobe",
+            "span-histogram",
+            "--json",
+            "--bins",
+            "5",
+            "t.json",
+            "--name",
+            "conv1",
+        ]))
+        .expect("dispatches span-histogram");
+        assert_eq!(
+            full,
+            CliCommand::SpanHistogram(SpanHistogramArgs {
+                trace_file: "t.json".into(),
+                name: "conv1".into(),
+                bins: 5,
+                json: true,
+            })
+        );
+    }
+}
