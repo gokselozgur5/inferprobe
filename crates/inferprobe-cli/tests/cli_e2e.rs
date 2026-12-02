@@ -2240,3 +2240,54 @@ fn test_cli_concurrency_peak_pass_breach_json_and_help() {
         .contains("inferprobe concurrency-peak <trace.json> [--max-concurrent N] [--json]"));
     let _ = std::fs::remove_file(&trace);
 }
+
+#[test]
+fn test_cli_concurrency_peak_ndjson_chrome_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let f = ["in.ndjson", "chrome.json", "empty.json", "bad.json"]
+        .map(|n| tmp.join(format!("inferprobe_cp_err_{n}")));
+    let payloads = [
+        "{\"name\":\"prep\",\"stage\":\"in\",\"start_us\":100,\"duration_us\":400}\n{\"name\":\"infer\",\"stage\":\"gpu\",\"start_us\":500,\"duration_us\":500}\n",
+        r#"{"traceEvents":[{"name":"a","cat":"c","ph":"X","ts":200,"dur":300},{"name":"b","cat":"c","ph":"X","ts":250,"dur":150}]}"#,
+        r#"{"spans":[]}"#,
+        "{bad",
+    ];
+    for (p, s) in f.iter().zip(payloads) {
+        std::fs::write(p, s).unwrap();
+    }
+    let (nd, ch, empty, bad_json) = (
+        f[0].to_str().unwrap(),
+        f[1].to_str().unwrap(),
+        f[2].to_str().unwrap(),
+        f[3].to_str().unwrap(),
+    );
+    let run = |a: &[&str]| Command::new(bin).args(a).output().unwrap();
+
+    let nd_out = run(&["concurrency-peak", nd, "--max-concurrent", "1", "--json"]);
+    assert!(nd_out.status.success());
+    assert!(String::from_utf8_lossy(&nd_out.stdout)
+        .contains("\"passed\":true,\"total_spans\":2,\"peak_concurrent\":1,\"peak_at_us\":100"));
+
+    let ch_out = run(&["concurrency-peak", ch, "--json"]);
+    assert!(ch_out.status.success());
+    assert!(String::from_utf8_lossy(&ch_out.stdout)
+        .contains("\"passed\":true,\"total_spans\":2,\"peak_concurrent\":2,\"peak_at_us\":250"));
+
+    for bad in [
+        &["concurrency-peak"][..],
+        &["concurrency-peak", "missing_cp_52.json"],
+        &["concurrency-peak", empty],
+        &["concurrency-peak", bad_json],
+        &["concurrency-peak", nd, "--max-concurrent", "0"],
+        &["concurrency-peak", nd, "--max-concurrent", "abc"],
+        &["concurrency-peak", nd, "--bogus"],
+    ] {
+        assert_eq!(
+            run(bad).status.code(),
+            Some(1),
+            "expected exit 1 for {bad:?}"
+        );
+    }
+    let _ = f.iter().map(std::fs::remove_file).count();
+}
