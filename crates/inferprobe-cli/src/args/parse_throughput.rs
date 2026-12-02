@@ -70,4 +70,27 @@ mod tests {
             })
         );
     }
+
+    #[test]
+    fn test_parse_throughput_rejects_invalid_inputs() {
+        for bad in [
+            &[][..],
+            &["--json"],
+            &["--min-ops-sec", "10"],
+            &["t.json", "--min-ops-sec"],
+            &["t.json", "--min-ops-sec", "-1"],
+            &["t.json", "--min-ops-sec", "NaN"],
+            &["t.json", "--min-ops-sec", "inf"],
+            &["t.json", "--min-ops-sec", "abc"],
+            &["t.json", "--min-ops-sec", "1", "--min-ops-sec", "2"],
+            &["t.json", "--json", "--json"],
+            &["t.json", "--bogus"],
+            &["a.json", "b.json"],
+        ] {
+            assert!(
+                parse_throughput(&s(bad)).is_err(),
+                "expected err for {bad:?}"
+            );
+        }
+    }
 }
