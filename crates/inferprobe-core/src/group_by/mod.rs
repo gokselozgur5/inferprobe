@@ -1,5 +1,7 @@
 //! Per-span-name latency aggregation and ranking for execution traces.
 
+mod format;
+
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
