@@ -9,7 +9,7 @@ Deterministic Edge AI, GPU & Pipeline Profiler with Latency Percentiles, Memory 
 - **Structured Tracing**: Pipeline stage spans with Chrome Trace Event format export (`chrome://tracing` or Perfetto).
 - **CI Regression Gate**: Automated pass/fail policy evaluation comparing baseline and current run metrics.
 - **Wave 2 Telemetry & Reporting**: Zero-dep NDJSON span ingestion, HTML/SVG flamegraphs & latency dashboards, host/GPU telemetry, and subprocess benchmarking.
-- **CLI Suite**: Easy-to-use subcommands: `bench`, `cardinality`, `compare`, `concurrency-peak`, `diff-traces`, `export-csv`, `filter-trace`, `flame-fold`, `gaps`, `group-by`, `merge-traces`, `rename-spans`, `sample`, `slice-trace`, `sort-trace`, `span-histogram`, `budget`, `check-diff`, `check-gap`, `check-memory`, `check-names`, `check-order`, `check-total`, `check-trace`, `inspect`, `report`, `ingest`, `run`, `hw`, `doctor`, `stats`, `summary`, `tail-latency`, `throughput`, `timeline`, `top`, `validate`, and `hud`.
+- **CLI Suite**: Easy-to-use subcommands: `bench`, `cardinality`, `compare`, `concurrency-peak`, `diff-traces`, `export-csv`, `filter-trace`, `flame-fold`, `gaps`, `group-by`, `merge-traces`, `rename-spans`, `sample`, `slice-trace`, `sort-trace`, `span-histogram`, `budget`, `check-count`, `check-diff`, `check-gap`, `check-memory`, `check-names`, `check-order`, `check-total`, `check-trace`, `inspect`, `report`, `ingest`, `run`, `hw`, `doctor`, `stats`, `summary`, `tail-latency`, `throughput`, `timeline`, `top`, `validate`, and `hud`.
 
 ## Workspace Crates
 
@@ -99,6 +99,9 @@ cargo run -p inferprobe-cli -- check-trace trace.json --max-span-ms 5.0 --max-rs
 
 # Gate cumulative total trace duration against a maximum millisecond ceiling
 cargo run -p inferprobe-cli -- check-total trace.json --max-total-ms 10.0 --json
+
+# Gate total trace span count within optional minimum and maximum bounds
+cargo run -p inferprobe-cli -- check-count trace.json --min 1 --max 500 --json
 
 # Gate trace peak RSS and retained memory growth for leak detection
 cargo run -p inferprobe-cli -- check-memory trace.json --max-rss-mb 64 --max-growth-mb 8 --json
