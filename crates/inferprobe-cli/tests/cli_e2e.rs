@@ -1890,3 +1890,71 @@ fn test_cli_check_diff_regressions_chrome_and_errors() {
     }
     let _ = f.iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_slice_trace_out_json_text_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let trace = tmp.join("inferprobe_slice_in_48.json");
+    let out = tmp.join("inferprobe_slice_out_48.json");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"prep","stage":"in","start_us":10,"duration_us":490,"device":"cpu","rss_kb":2048},{"name":"infer_a","stage":"gpu","start_us":500,"duration_us":1500,"device":"gpu:0","rss_kb":8192},{"name":"infer_b","stage":"npu","start_us":2000,"duration_us":2500,"device":"npu:0","rss_kb":4096},{"name":"post","stage":"out","start_us":4500,"duration_us":500,"device":"cpu","rss_kb":1024}]}"#,
+    )
+    .unwrap();
+
+    let json_cmd = Command::new(bin)
+        .args([
+            "slice-trace",
+            trace.to_str().unwrap(),
+            "--start-us",
+            "500",
+            "--end-us",
+            "2000",
+            "--out",
+            out.to_str().unwrap(),
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(json_cmd.status.success());
+    let j = String::from_utf8_lossy(&json_cmd.stdout);
+    assert!(j.contains("\"total_spans\":4,\"matched_spans\":2,\"total_duration_ms\":4.000,\"start_us\":500,\"end_us\":2000"));
+
+    let saved = std::fs::read_to_string(&out).unwrap();
+    assert!(saved.starts_with('[') && saved.ends_with(']'));
+    assert!(
+        saved.find("\"name\":\"infer_a\"").unwrap() < saved.find("\"name\":\"infer_b\"").unwrap()
+    );
+    assert!(saved.contains("\"device\":\"gpu:0\",\"rss_kb\":8192"));
+
+    let top_res = Command::new(bin)
+        .args(["top", out.to_str().unwrap(), "--json"])
+        .output()
+        .unwrap();
+    assert!(
+        top_res.status.success()
+            && String::from_utf8_lossy(&top_res.stdout).contains("\"total_spans\":2")
+    );
+
+    let text_cmd = Command::new(bin)
+        .args([
+            "slice-trace",
+            trace.to_str().unwrap(),
+            "--start-us",
+            "500",
+            "--end-us",
+            "2000",
+        ])
+        .output()
+        .unwrap();
+    assert!(text_cmd.status.success());
+    assert!(String::from_utf8_lossy(&text_cmd.stdout)
+        .contains("matched=2/4, window=500..2000us, total_duration_ms=4.000"));
+
+    let help = Command::new(bin).arg("--help").output().unwrap();
+    assert!(String::from_utf8_lossy(&help.stdout).contains(
+        "inferprobe slice-trace <trace.json> [--start-us S] [--end-us E] [--out <path>] [--json]"
+    ));
+    let _ = [trace, out].iter().map(std::fs::remove_file).count();
+}
