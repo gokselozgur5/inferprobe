@@ -1,6 +1,8 @@
 //! Deterministic sweep-line peak concurrency analysis for execution traces.
 
 mod format;
+#[cfg(test)]
+mod tests;
 
 use crate::trace::Span;
 
