@@ -2020,3 +2020,78 @@ fn test_cli_slice_trace_one_sided_ndjson_chrome_and_errors() {
     }
     let _ = f.iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_rename_spans_out_json_text_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let trace = tmp.join("inferprobe_rename_in_50.json");
+    let out = tmp.join("inferprobe_rename_out_50.json");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"v1_prep","stage":"in","start_us":10,"duration_us":500,"device":"cpu","rss_kb":2048},{"name":"v1_infer","stage":"gpu","start_us":510,"duration_us":2500,"device":"gpu:0","rss_kb":8192},{"name":"post_v1","stage":"out","start_us":3010,"duration_us":1000,"device":"npu:0","rss_kb":4096}]}"#,
+    )
+    .unwrap();
+
+    let json_cmd = Command::new(bin)
+        .args([
+            "rename-spans",
+            trace.to_str().unwrap(),
+            "--from",
+            "v1_",
+            "--to",
+            "v2_",
+            "--out",
+            out.to_str().unwrap(),
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(json_cmd.status.success());
+    let j = String::from_utf8_lossy(&json_cmd.stdout);
+    assert!(j.contains(
+        "\"total_spans\":3,\"renamed_count\":2,\"unchanged_count\":1,\"from_prefix\":\"v1_\",\"to_prefix\":\"v2_\""
+    ));
+
+    let saved = std::fs::read_to_string(&out).unwrap();
+    assert!(saved.starts_with('[') && saved.ends_with(']'));
+    assert!(
+        saved.find("\"name\":\"v2_prep\"").unwrap() < saved.find("\"name\":\"v2_infer\"").unwrap()
+    );
+    assert!(
+        saved.contains("\"name\":\"post_v1\"")
+            && saved.contains("\"device\":\"gpu:0\",\"rss_kb\":8192")
+    );
+
+    let diff_res = Command::new(bin)
+        .args([
+            "diff-traces",
+            out.to_str().unwrap(),
+            out.to_str().unwrap(),
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(diff_res.status.success());
+
+    let text_cmd = Command::new(bin)
+        .args([
+            "rename-spans",
+            trace.to_str().unwrap(),
+            "--from",
+            "v1_",
+            "--to",
+            "v2_",
+        ])
+        .output()
+        .unwrap();
+    assert!(text_cmd.status.success());
+    assert!(String::from_utf8_lossy(&text_cmd.stdout)
+        .contains("renamed=2/3, unchanged=1, from=\"v1_\", to=\"v2_\""));
+
+    let help = Command::new(bin).arg("--help").output().unwrap();
+    assert!(String::from_utf8_lossy(&help.stdout).contains(
+        "inferprobe rename-spans <trace.json> --from <prefix> --to <new> [--out <path>] [--json]"
+    ));
+    let _ = [trace, out].iter().map(std::fs::remove_file).count();
+}
