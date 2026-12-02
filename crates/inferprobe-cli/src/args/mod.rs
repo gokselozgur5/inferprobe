@@ -133,3 +133,15 @@ pub(crate) fn parse_nonneg_flag(args: &[String], i: &mut usize, flag: &str) -> R
     *i += 2;
     Ok(val)
 }
+
+pub(crate) fn parse_limit(args: &[String], i: &mut usize) -> Result<usize, String> {
+    let raw = args.get(*i + 1).ok_or("--limit requires a value")?;
+    let val: usize = raw
+        .parse()
+        .map_err(|_| format!("invalid --limit value '{raw}'"))?;
+    if val == 0 {
+        return Err("--limit must be >= 1, got 0".into());
+    }
+    *i += 2;
+    Ok(val)
+}
