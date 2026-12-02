@@ -3,3 +3,4 @@
 pub mod linux_proc;
 pub mod linux_proc_pid;
 pub mod macos_sys;
+pub mod ps_parser;
