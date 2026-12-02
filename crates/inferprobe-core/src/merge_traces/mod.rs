@@ -1,6 +1,8 @@
 //! Deterministic multi-trace span merger and summary builder.
 
 mod format;
+#[cfg(test)]
+mod tests;
 
 pub use format::format_merged_spans_json;
 
