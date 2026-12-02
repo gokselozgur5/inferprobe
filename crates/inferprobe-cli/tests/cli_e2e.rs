@@ -359,3 +359,70 @@ fn test_cli_budget_pass_text_json_and_help() {
         .map(std::fs::remove_file)
         .count();
 }
+
+#[test]
+fn test_cli_budget_breach_missing_rss_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let breach_rep = tmp.join("inferprobe_budget_breach.json");
+    let no_rss_rep = tmp.join("inferprobe_budget_norss.json");
+    let bad_rep = tmp.join("inferprobe_budget_bad.json");
+    std::fs::write(
+        &breach_rep,
+        r#"{"runs":2,"p50_ms":4.0,"p95_ms":8.0,"p99_ms":15.0,"rss_kb":65536}"#,
+    )
+    .unwrap();
+    std::fs::write(&no_rss_rep, r#"{"p50_ms":1.0,"p95_ms":2.0,"p99_ms":3.0}"#).unwrap();
+    std::fs::write(&bad_rep, "{bad").unwrap();
+
+    let breach = Command::new(bin)
+        .args([
+            "budget",
+            breach_rep.to_str().unwrap(),
+            "--max-p99-ms",
+            "10",
+            "--max-rss-mb",
+            "32",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(breach.status.code(), Some(1));
+    let b_json = String::from_utf8_lossy(&breach.stdout);
+    assert!(b_json.contains("\"passed\":false") && b_json.contains("64.0000"));
+
+    let missing_rss = Command::new(bin)
+        .args([
+            "budget",
+            no_rss_rep.to_str().unwrap(),
+            "--max-rss-mb",
+            "64",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(missing_rss.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&missing_rss.stdout).contains("\"actual\":null"));
+
+    for bad_args in [
+        &["budget", breach_rep.to_str().unwrap()][..],
+        &[
+            "budget",
+            breach_rep.to_str().unwrap(),
+            "--max-p99-ms",
+            "10",
+            "--bogus",
+        ],
+        &["budget", "missing_budget_18.json", "--max-p99-ms", "10"],
+        &["budget", bad_rep.to_str().unwrap(), "--max-p99-ms", "10"],
+    ] {
+        assert_eq!(
+            Command::new(bin).args(bad_args).status().unwrap().code(),
+            Some(1)
+        );
+    }
+    let _ = [breach_rep, no_rss_rep, bad_rep]
+        .iter()
+        .map(std::fs::remove_file)
+        .count();
+}
