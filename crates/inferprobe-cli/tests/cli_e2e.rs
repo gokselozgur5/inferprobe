@@ -2202,3 +2202,41 @@ fn test_cli_rename_spans_strip_ndjson_chrome_and_errors() {
     }
     let _ = f.iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_concurrency_peak_pass_breach_json_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let trace = std::env::temp_dir().join("inferprobe_cp_trace.json");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"a","stage":"s","start_us":0,"duration_us":4000},{"name":"b","stage":"s","start_us":1000,"duration_us":3000},{"name":"c","stage":"s","start_us":2000,"duration_us":3000}]}"#,
+    )
+    .unwrap();
+    let p = trace.to_str().unwrap();
+    let run = |a: &[&str]| Command::new(bin).args(a).output().unwrap();
+
+    let no_limit = run(&["concurrency-peak", p, "--json"]);
+    assert!(no_limit.status.success());
+    assert!(String::from_utf8_lossy(&no_limit.stdout)
+        .contains("\"passed\":true,\"total_spans\":3,\"peak_concurrent\":3,\"peak_at_us\":2000,\"max_concurrent\":null"));
+
+    let pass_text = run(&["concurrency-peak", p, "--max-concurrent", "3"]);
+    assert!(pass_text.status.success());
+    assert!(String::from_utf8_lossy(&pass_text.stdout)
+        .contains("STATUS: PASSED (peak_concurrent=3 <= max_concurrent=3)"));
+
+    let fail_json = run(&["concurrency-peak", p, "--max-concurrent", "2", "--json"]);
+    assert_eq!(fail_json.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&fail_json.stdout)
+        .contains("\"passed\":false,\"total_spans\":3,\"peak_concurrent\":3,\"peak_at_us\":2000,\"max_concurrent\":2"));
+
+    let fail_text = run(&["concurrency-peak", p, "--max-concurrent", "2"]);
+    assert_eq!(fail_text.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&fail_text.stdout)
+        .contains("STATUS: FAILED (peak_concurrent=3 > max_concurrent=2)"));
+
+    let help = run(&["--help"]);
+    assert!(String::from_utf8_lossy(&help.stdout)
+        .contains("inferprobe concurrency-peak <trace.json> [--max-concurrent N] [--json]"));
+    let _ = std::fs::remove_file(&trace);
+}
