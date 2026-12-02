@@ -794,3 +794,69 @@ fn test_cli_check_trace_violations_chrome_and_errors() {
         .map(std::fs::remove_file)
         .count();
 }
+
+#[test]
+fn test_cli_merge_traces_out_json_summary_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let t1 = tmp.join("inferprobe_merge_a.json");
+    let t2 = tmp.join("inferprobe_merge_b.ndjson");
+    let out = tmp.join("inferprobe_merge_out.json");
+    std::fs::write(
+        &t1,
+        r#"{"spans":[{"name":"post","stage":"out","start_us":200,"duration_us":1500,"device":"cpu","rss_kb":4096}]}"#,
+    )
+    .unwrap();
+    std::fs::write(
+        &t2,
+        "{\"name\":\"prep\",\"stage\":\"in\",\"start_us\":50,\"duration_us\":500,\"device\":\"gpu:0\",\"rss_kb\":8192}\n",
+    )
+    .unwrap();
+
+    let out_cmd = Command::new(bin)
+        .args([
+            "merge-traces",
+            t1.to_str().unwrap(),
+            t2.to_str().unwrap(),
+            "--out",
+            out.to_str().unwrap(),
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(out_cmd.status.success());
+    let summary_json = String::from_utf8_lossy(&out_cmd.stdout);
+    assert!(summary_json.contains(
+        "\"input_traces\":2,\"total_spans\":2,\"total_duration_ms\":2.000,\"peak_rss_kb\":8192"
+    ));
+    let merged = std::fs::read_to_string(&out).unwrap();
+    assert!(merged.starts_with('[') && merged.ends_with(']'));
+    assert!(merged.find("\"name\":\"prep\"").unwrap() < merged.find("\"name\":\"post\"").unwrap());
+    assert!(merged.contains("\"device\":\"gpu:0\",\"rss_kb\":8192"));
+
+    let stdout_json = Command::new(bin)
+        .args([
+            "merge-traces",
+            t1.to_str().unwrap(),
+            t2.to_str().unwrap(),
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(stdout_json.status.success());
+    assert_eq!(String::from_utf8_lossy(&stdout_json.stdout).trim(), merged);
+
+    let text_cmd = Command::new(bin)
+        .args(["merge-traces", t1.to_str().unwrap(), t2.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(text_cmd.status.success());
+    assert!(String::from_utf8_lossy(&text_cmd.stdout)
+        .contains("inferprobe merge-traces (inputs=2, spans=2"));
+
+    let help = Command::new(bin).arg("--help").output().unwrap();
+    assert!(String::from_utf8_lossy(&help.stdout).contains(
+        "inferprobe merge-traces <input1.json> <input2.json> [more...] [--out <path>] [--json]"
+    ));
+    let _ = [t1, t2, out].iter().map(std::fs::remove_file).count();
+}
