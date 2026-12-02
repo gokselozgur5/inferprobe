@@ -99,5 +99,5 @@ fn test_slice_trace_one_sided_bounds_zero_matches_and_formatters() {
         .contains("\"start_us\":4000,\"end_us\":null"));
     assert!(to_end
         .to_text()
-        .contains("matched=2/5, window=0..500us, total_duration_ms=2.500"));
+        .contains("matched=2/5, window=0us..500us, total_duration_ms=2.500"));
 }

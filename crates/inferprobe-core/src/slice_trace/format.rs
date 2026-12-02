@@ -31,10 +31,12 @@ impl SliceTraceReport {
 
     /// Formats the slice summary and matched spans as human-readable text.
     pub fn to_text(&self) -> String {
-        let start_label = self.start_us.map_or_else(|| "0".into(), |v| v.to_string());
-        let end_label = self.end_us.map_or_else(|| "max".into(), |v| v.to_string());
+        let start_label = self.start_us.unwrap_or(0);
+        let end_label = self
+            .end_us
+            .map_or_else(|| "max".into(), |v| format!("{v}us"));
         let mut out = format!(
-            "inferprobe slice-trace (matched={}/{}, window={}..{}us, total_duration_ms={:.3})\n",
+            "inferprobe slice-trace (matched={}/{}, window={}us..{}, total_duration_ms={:.3})\n",
             self.matched_spans, self.total_spans, start_label, end_label, self.total_duration_ms,
         );
         for (idx, span) in self.spans.iter().enumerate() {
