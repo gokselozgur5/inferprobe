@@ -21,6 +21,7 @@ pub mod ndjson;
 pub mod stats;
 pub mod subproc;
 pub mod sys_telemetry;
+pub mod tail_latency;
 pub mod telemetry;
 pub mod top;
 pub mod trace;
@@ -55,6 +56,7 @@ pub use stats::{
 };
 pub use subproc::run_subprocess_benchmark;
 pub use sys_telemetry::{LiveSnapshot, LiveTelemetrySampler, ProcessDetail, SystemTelemetry};
+pub use tail_latency::{SpanTailEntry, TailLatencyReport};
 pub use telemetry::{run_synthetic_pipeline, PipelineStageSpec, ProcessTelemetry};
 pub use top::{top_spans, TopSpanEntry, TopSpansReport};
 pub use trace::{Span, TraceSession};
