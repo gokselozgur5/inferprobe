@@ -11,6 +11,7 @@ use super::parse_filter_trace::FilterTraceArgs;
 use super::parse_flame_fold::FlameFoldArgs;
 use super::parse_group_by::GroupByArgs;
 use super::parse_merge_traces::MergeTracesArgs;
+use super::parse_rename_spans::RenameSpansArgs;
 use super::parse_slice_trace::SliceTraceArgs;
 use super::parse_summary::SummaryArgs;
 use super::parse_tail_latency::TailLatencyArgs;
@@ -46,6 +47,7 @@ pub enum CliCommand {
         file: String,
     },
     MergeTraces(MergeTracesArgs),
+    RenameSpans(RenameSpansArgs),
     Report {
         trace_file: String,
         out_file: String,
