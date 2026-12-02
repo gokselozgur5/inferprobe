@@ -240,3 +240,30 @@ pub(crate) fn parse_input_json_args(
     let file = file.ok_or_else(|| format!("{cmd} requires {placeholder}"))?;
     Ok((file, json))
 }
+
+pub(crate) fn parse_trace_out_args(
+    args: &[String],
+    cmd: &str,
+) -> Result<(String, Option<String>), String> {
+    let (mut trace, mut out, mut i) = (None, None, 0);
+    while i < args.len() {
+        match args[i].as_str() {
+            "--out" if out.is_some() => return Err("duplicate flag '--out'".into()),
+            "--out" => {
+                let p = args.get(i + 1).ok_or("--out requires a file path")?;
+                if p.is_empty() || p.starts_with('-') {
+                    return Err(format!("invalid --out path '{p}'"));
+                }
+                out = Some(p.clone());
+                i += 2;
+            }
+            f if f.starts_with('-') => return Err(format!("unknown {cmd} flag '{f}'")),
+            p if trace.is_some() => return Err(format!("unexpected {cmd} argument '{p}'")),
+            p => (trace, i) = (Some(p.to_string()), i + 1),
+        }
+    }
+    Ok((
+        trace.ok_or_else(|| format!("{cmd} requires <trace.json>"))?,
+        out,
+    ))
+}
