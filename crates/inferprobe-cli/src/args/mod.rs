@@ -113,3 +113,17 @@ fn parse_inspect(args: &[String]) -> Result<CliCommand, String> {
         file: args[0].clone(),
     })
 }
+
+pub(crate) fn parse_nonneg_flag(args: &[String], i: &mut usize, flag: &str) -> Result<f64, String> {
+    let raw = args
+        .get(*i + 1)
+        .ok_or_else(|| format!("{flag} requires a value"))?;
+    let val: f64 = raw
+        .parse()
+        .map_err(|_| format!("invalid {flag} value '{raw}'"))?;
+    if !val.is_finite() || val < 0.0 {
+        return Err(format!("{flag} must be finite and >= 0, got {val}"));
+    }
+    *i += 2;
+    Ok(val)
+}
