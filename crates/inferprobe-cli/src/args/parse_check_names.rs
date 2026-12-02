@@ -80,4 +80,25 @@ mod tests {
             })
         );
     }
+
+    #[test]
+    fn test_parse_check_names_rejects_invalid_inputs() {
+        for bad in [
+            &[][..],
+            &["t.json"],
+            &["t.json", "--json"],
+            &["--forbid", "debug"],
+            &["t.json", "--forbid"],
+            &["t.json", "--forbid", ""],
+            &["t.json", "--forbid", "   \t "],
+            &["t.json", "--forbid", "debug", "--json", "--json"],
+            &["t.json", "--forbid", "debug", "--bogus"],
+            &["a.json", "b.json", "--forbid", "debug"],
+        ] {
+            assert!(
+                parse_check_names(&s(bad)).is_err(),
+                "expected err for {bad:?}"
+            );
+        }
+    }
 }
