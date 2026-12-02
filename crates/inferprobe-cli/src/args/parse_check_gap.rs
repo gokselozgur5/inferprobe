@@ -31,3 +31,43 @@ pub fn parse_check_gap(args: &[String]) -> Result<CheckGapArgs, String> {
         json,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::args::{parse_cli_args, CliCommand};
+
+    fn s(items: &[&str]) -> Vec<String> {
+        items.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn test_parse_check_gap_flags_and_dispatch() {
+        let basic = parse_check_gap(&s(&["trace.json", "--max-gap-ms", "0"])).unwrap();
+        assert_eq!(
+            basic,
+            CheckGapArgs {
+                trace_file: "trace.json".into(),
+                max_gap_ms: 0.0,
+                json: false,
+            }
+        );
+        let cmd = parse_cli_args(&s(&[
+            "inferprobe",
+            "check-gap",
+            "--json",
+            "--max-gap-ms",
+            "2.5",
+            "t.json",
+        ]))
+        .unwrap();
+        assert_eq!(
+            cmd,
+            CliCommand::CheckGap(CheckGapArgs {
+                trace_file: "t.json".into(),
+                max_gap_ms: 2.5,
+                json: true,
+            })
+        );
+    }
+}
