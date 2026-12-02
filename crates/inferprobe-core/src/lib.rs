@@ -18,7 +18,7 @@ pub mod trace;
 pub use compare::{
     compare_reports, parse_bench_report, BenchReportMetrics, ComparePolicy, CompareReport,
 };
-pub use doctor::{CheckStatus, DoctorCheck, DoctorReport};
+pub use doctor::{evaluate_gpu_check, CheckStatus, DoctorCheck, DoctorReport, GpuToolProbe};
 pub use flamegraph::{escape_html, render_html_report};
 pub use gate::{evaluate_regression, RegressionPolicy, RegressionReport};
 pub use histogram::{LatencyHistogram, LatencySummary};
