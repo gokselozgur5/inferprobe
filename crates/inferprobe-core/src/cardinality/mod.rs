@@ -1,6 +1,8 @@
 //! Span-name cardinality analysis and maximum unique-name gating.
 
 mod format;
+#[cfg(test)]
+mod tests;
 
 use std::collections::BTreeMap;
 
