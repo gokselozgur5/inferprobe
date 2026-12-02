@@ -7,6 +7,7 @@ use crate::histogram::LatencyHistogram;
 use crate::ndjson::parse_trace_json_or_ndjson;
 use crate::ndjson::parser_helpers::{parse_json_str, skip_whitespace};
 use crate::ndjson::skip::{parse_json_u64, skip_value};
+use crate::trace::escape_json;
 
 /// Latency and memory metrics extracted from a benchmark JSON report.
 #[derive(Debug, Clone, PartialEq)]
@@ -16,6 +17,63 @@ pub struct BenchReportMetrics {
     pub p99_ms: f64,
     pub mean_ms: Option<f64>,
     pub rss_kb: Option<u64>,
+}
+
+/// Threshold configuration for comparing baseline and candidate latency reports.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ComparePolicy {
+    pub max_regression_pct: Option<f64>,
+    pub max_p99_pct: Option<f64>,
+    pub max_mean_pct: Option<f64>,
+}
+
+impl Default for ComparePolicy {
+    fn default() -> Self {
+        Self {
+            max_regression_pct: Some(10.0),
+            max_p99_pct: None,
+            max_mean_pct: None,
+        }
+    }
+}
+
+/// Structured comparison report across p50, p95, and p99 latencies.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CompareReport {
+    pub passed: bool,
+    pub max_regression_pct: Option<f64>,
+    pub p50_baseline_ms: f64,
+    pub p50_candidate_ms: f64,
+    pub p50_delta_pct: f64,
+    pub p95_baseline_ms: f64,
+    pub p95_candidate_ms: f64,
+    pub p95_delta_pct: f64,
+    pub p99_baseline_ms: f64,
+    pub p99_candidate_ms: f64,
+    pub p99_delta_pct: f64,
+    pub mean_delta_pct: Option<f64>,
+    pub violations: Vec<String>,
+}
+
+impl CompareReport {
+    /// Serializes the comparison report into a single-line JSON string.
+    pub fn to_json(&self) -> String {
+        let limit = self
+            .max_regression_pct
+            .map_or_else(|| "null".into(), |v| format!("{v:.2}"));
+        let viols = self
+            .violations
+            .iter()
+            .map(|v| format!("\"{}\"", escape_json(v)))
+            .collect::<Vec<_>>()
+            .join(",");
+        format!(
+            "{{\"passed\":{},\"max_regression_pct\":{},\"p50_baseline_ms\":{:.4},\"p50_candidate_ms\":{:.4},\"p50_delta_pct\":{:.2},\"p95_baseline_ms\":{:.4},\"p95_candidate_ms\":{:.4},\"p95_delta_pct\":{:.2},\"p99_baseline_ms\":{:.4},\"p99_candidate_ms\":{:.4},\"p99_delta_pct\":{:.2},\"violations\":[{}]}}",
+            self.passed, limit, self.p50_baseline_ms, self.p50_candidate_ms, self.p50_delta_pct,
+            self.p95_baseline_ms, self.p95_candidate_ms, self.p95_delta_pct,
+            self.p99_baseline_ms, self.p99_candidate_ms, self.p99_delta_pct, viols
+        )
+    }
 }
 
 /// Parses a `bench --json`, `LatencySummary`, or trace report into `BenchReportMetrics`.
