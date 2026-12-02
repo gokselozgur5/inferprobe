@@ -1333,3 +1333,58 @@ fn test_cli_group_by_text_json_ndjson_and_help() {
     ));
     let _ = [trace, ndjson].iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_group_by_sort_modes_chrome_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let chrome = tmp.join("inferprobe_groupby_chrome.json");
+    let empty = tmp.join("inferprobe_groupby_empty.json");
+    let bad = tmp.join("inferprobe_groupby_bad.json");
+    std::fs::write(
+        &chrome,
+        r#"{"traceEvents":[{"name":"beta","cat":"c","ph":"X","ts":0,"dur":3000},{"name":"alpha","cat":"c","ph":"X","ts":3000,"dur":1000},{"name":"alpha","cat":"c","ph":"X","ts":4000,"dur":5000}]}"#,
+    )
+    .unwrap();
+    std::fs::write(&empty, r#"{"spans":[]}"#).unwrap();
+    std::fs::write(&bad, "{bad").unwrap();
+
+    let ch = chrome.to_str().unwrap();
+    let avg_out = Command::new(bin)
+        .args(["group-by", ch, "--sort-by", "avg", "--json"])
+        .output()
+        .unwrap();
+    assert!(avg_out.status.success());
+    let avg_json = String::from_utf8_lossy(&avg_out.stdout);
+    assert!(avg_json.contains("\"sort_by\":\"avg\""));
+    assert!(
+        avg_json.find("\"rank\":1,\"name\":\"alpha\"").unwrap()
+            < avg_json.find("\"rank\":2,\"name\":\"beta\"").unwrap()
+    );
+
+    let max_out = Command::new(bin)
+        .args(["group-by", ch, "--sort-by", "max", "--json"])
+        .output()
+        .unwrap();
+    assert!(max_out.status.success());
+    let max_json = String::from_utf8_lossy(&max_out.stdout);
+    assert!(max_json.contains("\"sort_by\":\"max\"") && max_json.contains("\"max_ms\":5.000"));
+
+    for bad_args in [
+        &["group-by", "missing_group_34.json"][..],
+        &["group-by", empty.to_str().unwrap()],
+        &["group-by", bad.to_str().unwrap()],
+        &["group-by", ch, "--limit", "0"],
+        &["group-by", ch, "--sort-by", "p99"],
+        &["group-by", ch, "--bogus"],
+    ] {
+        assert_eq!(
+            Command::new(bin).args(bad_args).status().unwrap().code(),
+            Some(1)
+        );
+    }
+    let _ = [chrome, empty, bad]
+        .iter()
+        .map(std::fs::remove_file)
+        .count();
+}
