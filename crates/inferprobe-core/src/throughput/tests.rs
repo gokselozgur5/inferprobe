@@ -37,3 +37,37 @@ fn test_analyze_throughput_metrics_and_threshold_boundaries() {
     let sat = analyze_throughput(&[span("s", 0, u64::MAX), span("t", 1, 10)], None).unwrap();
     assert!(sat.ops_per_sec.is_finite() && sat.wall_clock_ms > 0.0);
 }
+
+#[test]
+fn test_throughput_validation_and_formatters() {
+    assert!(analyze_throughput(&[], None).is_err());
+    assert!(analyze_throughput(&[], Some(10.0)).is_err());
+    assert!(analyze_throughput(&[span("z", 500, 0)], None).is_err());
+    assert!(analyze_throughput(&[span("a", 500, 0), span("b", 500, 0)], None).is_err());
+    assert!(analyze_throughput(&[span("edge", u64::MAX, 10)], None).is_err());
+    for bad in [-0.1, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        assert!(analyze_throughput(&[span("a", 0, 100)], Some(bad)).is_err());
+    }
+
+    let neg_zero = analyze_throughput(&[span("a", 0, 1_000)], Some(-0.0)).unwrap();
+    assert!(neg_zero.passed && neg_zero.to_json().contains("\"min_ops_per_sec\":0.000"));
+
+    let spans = vec![span("a", 0, 5_000), span("b", 5_000, 5_000)];
+    let no_limit = analyze_throughput(&spans, None).unwrap();
+    assert_eq!(
+        no_limit.to_json(),
+        "{\"passed\":true,\"span_count\":2,\"wall_clock_ms\":10.000,\"ops_per_sec\":200.000,\"min_ops_per_sec\":null}"
+    );
+    assert!(!no_limit.to_text().contains("STATUS:"));
+
+    let pass = analyze_throughput(&spans, Some(200.0)).unwrap();
+    assert!(pass
+        .to_text()
+        .contains("STATUS: PASSED (ops_per_sec=200.000 >= min_ops_per_sec=200.000)"));
+
+    let fail = analyze_throughput(&spans, Some(250.0)).unwrap();
+    assert!(!fail.passed && fail.to_json().contains("\"passed\":false"));
+    assert!(fail
+        .to_text()
+        .contains("STATUS: FAILED (ops_per_sec=200.000 < min_ops_per_sec=250.000)"));
+}
