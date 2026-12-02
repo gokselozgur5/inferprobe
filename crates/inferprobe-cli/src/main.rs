@@ -5,6 +5,7 @@ mod cmd_check_trace;
 mod cmd_compare;
 mod cmd_diff_traces;
 mod cmd_doctor;
+mod cmd_filter_trace;
 mod cmd_hud;
 mod cmd_hw;
 mod cmd_ingest;
@@ -27,6 +28,7 @@ use cmd_check_trace::exec_check_trace;
 use cmd_compare::{exec_compare_with_policy, parse_key};
 use cmd_diff_traces::exec_diff_traces;
 use cmd_doctor::exec_doctor;
+use cmd_filter_trace::exec_filter_trace;
 use cmd_hud::exec_hud;
 use cmd_hw::exec_hw;
 use cmd_ingest::exec_ingest;
@@ -68,6 +70,7 @@ fn main() {
             );
         }
         Ok(CliCommand::DiffTraces(opts)) => exec_diff_traces(&opts),
+        Ok(CliCommand::FilterTrace(opts)) => exec_filter_trace(&opts),
         Ok(CliCommand::Inspect { file }) => exec_inspect(&file),
         Ok(CliCommand::MergeTraces(opts)) => exec_merge_traces(&opts),
         Ok(CliCommand::Report {
@@ -117,6 +120,9 @@ fn print_usage() {
         "  inferprobe compare <baseline.json> <candidate.json> [--max-regression-pct P] [--json]"
     );
     println!("  inferprobe diff-traces <baseline.json> <candidate.json> [--limit N] [--json]");
+    println!(
+        "  inferprobe filter-trace <trace.json> [--min-ms X] [--name-contains S] [--out <path>] [--json]"
+    );
     println!("  inferprobe inspect <trace.json>");
     println!(
         "  inferprobe merge-traces <input1.json> <input2.json> [more...] [--out <path>] [--json]"
