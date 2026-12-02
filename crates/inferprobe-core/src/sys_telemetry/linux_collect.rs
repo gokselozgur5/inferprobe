@@ -1,7 +1,8 @@
 //! Linux procfs live host system telemetry collector.
 
 use super::linux_proc::{parse_proc_loadavg, parse_proc_meminfo, parse_proc_stat_cpu};
-use super::model::SystemTelemetry;
+use super::linux_proc_pid::{parse_proc_stat_ticks, parse_proc_status};
+use super::model::{ProcessDetail, SystemTelemetry};
 use std::fs;
 
 /// Collects live CPU util, 1m load, and memory usage from `/proc`.
@@ -45,4 +46,34 @@ pub fn collect_linux_system(
         mem_total_mb: total,
     };
     (sys, Some(d_tot))
+}
+
+/// Collects live RSS, CPU %, thread count, and name for `pid` from `/proc`.
+pub fn collect_linux_process(
+    pid: u32,
+    cores: usize,
+    delta_sys: Option<u64>,
+    prev_proc_ticks: &mut Option<u64>,
+) -> Result<ProcessDetail, String> {
+    let status = fs::read_to_string(format!("/proc/{}/status", pid))
+        .map_err(|_| format!("process {} not found", pid))?;
+    let (name_opt, rss_opt, threads) = parse_proc_status(&status);
+    let name = name_opt.unwrap_or_else(|| "unknown".into());
+    let cur = fs::read_to_string(format!("/proc/{}/stat", pid))
+        .ok()
+        .and_then(|s| parse_proc_stat_ticks(&s));
+    let cpu_pct = match (*prev_proc_ticks, cur, delta_sys) {
+        (Some(pt), Some(ct), Some(d)) if d > 0 => {
+            (ct.saturating_sub(pt) as f64 / d as f64) * 100.0 * (cores.max(1) as f64)
+        }
+        _ => 0.0,
+    };
+    *prev_proc_ticks = cur;
+    Ok(ProcessDetail {
+        pid,
+        name,
+        rss_kb: rss_opt.unwrap_or(0),
+        cpu_pct,
+        threads,
+    })
 }
