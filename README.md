@@ -9,7 +9,7 @@ Deterministic Edge AI, GPU & Pipeline Profiler with Latency Percentiles, Memory 
 - **Structured Tracing**: Pipeline stage spans with Chrome Trace Event format export (`chrome://tracing` or Perfetto).
 - **CI Regression Gate**: Automated pass/fail policy evaluation comparing baseline and current run metrics.
 - **Wave 2 Telemetry & Reporting**: Zero-dep NDJSON span ingestion, HTML/SVG flamegraphs & latency dashboards, host/GPU telemetry, and subprocess benchmarking.
-- **CLI Suite**: Easy-to-use subcommands: `bench`, `cardinality`, `compare`, `concurrency-peak`, `diff-traces`, `export-csv`, `filter-trace`, `flame-fold`, `gaps`, `group-by`, `merge-traces`, `rename-spans`, `sample`, `slice-trace`, `budget`, `check-diff`, `check-memory`, `check-names`, `check-trace`, `inspect`, `report`, `ingest`, `run`, `hw`, `doctor`, `stats`, `summary`, `tail-latency`, `throughput`, `timeline`, `top`, `validate`, and `hud`.
+- **CLI Suite**: Easy-to-use subcommands: `bench`, `cardinality`, `compare`, `concurrency-peak`, `diff-traces`, `export-csv`, `filter-trace`, `flame-fold`, `gaps`, `group-by`, `merge-traces`, `rename-spans`, `sample`, `slice-trace`, `budget`, `check-diff`, `check-memory`, `check-names`, `check-order`, `check-trace`, `inspect`, `report`, `ingest`, `run`, `hw`, `doctor`, `stats`, `summary`, `tail-latency`, `throughput`, `timeline`, `top`, `validate`, and `hud`.
 
 ## Workspace Crates
 
@@ -120,6 +120,9 @@ cargo run -p inferprobe-cli -- cardinality trace.json --max-unique 32 --limit 10
 
 # Gate trace span names against forbidden debug or fallback patterns
 cargo run -p inferprobe-cli -- check-names trace.json --forbid debug --forbid fallback --json
+
+# Gate trace spans for monotonically non-decreasing start_us timestamps
+cargo run -p inferprobe-cli -- check-order trace.json --json
 ```
 
 ## Verification
