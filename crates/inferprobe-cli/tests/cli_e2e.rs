@@ -180,3 +180,56 @@ fn test_cli_compare_bench_json_ci_gate_and_validation() {
     let help = Command::new(bin).arg("--help").output().unwrap();
     assert!(String::from_utf8_lossy(&help.stdout).contains("--max-regression-pct P] [--json]"));
 }
+
+#[test]
+fn test_cli_doctor_json_text_help_and_validation() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let text_out = Command::new(bin)
+        .arg("doctor")
+        .output()
+        .expect("doctor text");
+    assert!(text_out.status.success());
+    let text = String::from_utf8_lossy(&text_out.stdout);
+    assert!(text.contains("inferprobe doctor (platform:") && text.contains("STATUS: READY"));
+    for label in [
+        "[PASS] host_hardware:",
+        "[PASS] memory:",
+        "[PASS] sys_telemetry:",
+        "gpu_tools:",
+    ] {
+        assert!(text.contains(label), "missing {label} in {text}");
+    }
+
+    let json_out = Command::new(bin)
+        .args(["doctor", "--json"])
+        .output()
+        .expect("doctor json");
+    assert!(json_out.status.success());
+    let json = String::from_utf8_lossy(&json_out.stdout);
+    assert!(
+        json.contains("\"platform\":")
+            && json.contains("\"passed\":true")
+            && json.contains("\"checks\":[")
+    );
+    for check in [
+        "\"name\":\"host_hardware\"",
+        "\"name\":\"memory\"",
+        "\"name\":\"sys_telemetry\"",
+        "\"name\":\"gpu_tools\"",
+    ] {
+        assert!(json.contains(check), "missing {check} in {json}");
+    }
+
+    let help = Command::new(bin).arg("--help").output().unwrap();
+    assert!(String::from_utf8_lossy(&help.stdout).contains("inferprobe doctor [--json]"));
+    for bad in [
+        &["doctor", "--bogus"][..],
+        &["doctor", "--json", "--json"],
+        &["doctor", "extra"],
+    ] {
+        assert_eq!(
+            Command::new(bin).args(bad).status().unwrap().code(),
+            Some(1)
+        );
+    }
+}
