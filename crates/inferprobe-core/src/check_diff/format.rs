@@ -1,5 +1,7 @@
 //! JSON and human-readable text formatters for trace-diff regression reports.
 
+use std::fmt::Write;
+
 use super::{CheckDiffReport, SpanRegression};
 use crate::trace::escape_json;
 
@@ -37,5 +39,38 @@ impl CheckDiffReport {
             self.regressions.len(),
             items.join(","),
         )
+    }
+
+    /// Formats the regression gate summary and violations as human-readable text.
+    pub fn to_text(&self) -> String {
+        let mut out = format!(
+            "inferprobe check-diff (compared={} names, baseline={} spans, candidate={} spans, max_regression_pct={:.2}%, regressions={})\n",
+            self.compared_names,
+            self.baseline_spans,
+            self.candidate_spans,
+            self.max_regression_pct,
+            self.regressions.len(),
+        );
+        for r in &self.regressions {
+            let _ = writeln!(
+                out,
+                "[FAIL] {} +{:.2}% (base={:.3}ms [{}x] -> cand={:.3}ms [{}x], delta={:+.3}ms)",
+                r.name,
+                r.regression_pct,
+                r.baseline_ms,
+                r.baseline_count,
+                r.candidate_ms,
+                r.candidate_count,
+                r.delta_ms,
+            );
+        }
+        let status = if self.passed { "PASSED" } else { "FAILED" };
+        let _ = writeln!(
+            out,
+            "STATUS: {status} ({}/{} span names regressed)",
+            self.regressions.len(),
+            self.compared_names,
+        );
+        out
     }
 }
