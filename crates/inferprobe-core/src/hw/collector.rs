@@ -41,7 +41,29 @@ fn detect_cpu_model() -> String {
             }
         }
     }
+    #[cfg(target_os = "linux")]
+    {
+        if let Ok(cpuinfo) = std::fs::read_to_string("/proc/cpuinfo") {
+            if let Some(model) = parse_proc_cpuinfo_model(&cpuinfo) {
+                return model;
+            }
+        }
+    }
     format!("Generic {} CPU", std::env::consts::ARCH)
+}
+
+/// Parses CPU model string from Linux `/proc/cpuinfo`.
+pub fn parse_proc_cpuinfo_model(content: &str) -> Option<String> {
+    for key in ["model name", "Model", "Hardware"] {
+        for line in content.lines() {
+            if let Some((lhs, rhs)) = line.split_once(':') {
+                if lhs.trim() == key && !rhs.trim().is_empty() {
+                    return Some(rhs.trim().to_string());
+                }
+            }
+        }
+    }
+    None
 }
 
 fn detect_nvidia_gpu() -> Option<super::nvidia_smi::GpuTelemetry> {
