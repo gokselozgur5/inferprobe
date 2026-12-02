@@ -50,4 +50,38 @@ fn test_evaluate_budget_breach_missing_rss_and_validation() {
         ..BudgetPolicy::default()
     };
     assert!(evaluate_budget(&m, &neg).is_err());
+    let nan = BudgetPolicy {
+        max_rss_mb: Some(f64::NAN),
+        ..BudgetPolicy::default()
+    };
+    assert!(evaluate_budget(&m, &nan).is_err());
+}
+
+#[test]
+fn test_budget_report_json_and_text_formatting() {
+    let m = sample_metrics(Some(64 * 1024));
+    let policy = BudgetPolicy {
+        max_p99_ms: Some(10.0),
+        max_rss_mb: Some(32.0),
+        ..BudgetPolicy::default()
+    };
+    let rep = evaluate_budget(&m, &policy).expect("evaluates");
+    assert!(!rep.passed);
+
+    let json = rep.to_json();
+    assert!(json.contains("\"passed\":false"));
+    assert!(json.contains(
+        "\"metric\":\"p99_ms\",\"actual\":9.0000,\"limit\":10.0000,\"unit\":\"ms\",\"passed\":true"
+    ));
+    assert!(json.contains("\"metric\":\"rss_mb\",\"actual\":64.0000,\"limit\":32.0000,\"unit\":\"MB\",\"passed\":false"));
+
+    let text = rep.to_text();
+    assert!(text.contains("[PASS] p99_ms: 9.000ms <= 10.000ms"));
+    assert!(text.contains("[FAIL] rss_mb: 64.000MB > 32.000MB"));
+    assert!(text.contains("STATUS: FAILED (1/2 checks passed, 1 failed)"));
+
+    let missing_rss = evaluate_budget(&sample_metrics(None), &policy)
+        .unwrap()
+        .to_json();
+    assert!(missing_rss.contains("\"metric\":\"rss_mb\",\"actual\":null"));
 }
