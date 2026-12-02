@@ -9,7 +9,7 @@ Deterministic Edge AI, GPU & Pipeline Profiler with Latency Percentiles, Memory 
 - **Structured Tracing**: Pipeline stage spans with Chrome Trace Event format export (`chrome://tracing` or Perfetto).
 - **CI Regression Gate**: Automated pass/fail policy evaluation comparing baseline and current run metrics.
 - **Wave 2 Telemetry & Reporting**: Zero-dep NDJSON span ingestion, HTML/SVG flamegraphs & latency dashboards, host/GPU telemetry, and subprocess benchmarking.
-- **CLI Suite**: Easy-to-use subcommands: `bench`, `compare`, `diff-traces`, `filter-trace`, `merge-traces`, `budget`, `check-trace`, `inspect`, `report`, `ingest`, `run`, `hw`, `doctor`, `stats`, `top`, and `hud`.
+- **CLI Suite**: Easy-to-use subcommands: `bench`, `compare`, `diff-traces`, `export-csv`, `filter-trace`, `merge-traces`, `budget`, `check-trace`, `inspect`, `report`, `ingest`, `run`, `hw`, `doctor`, `stats`, `top`, and `hud`.
 
 ## Workspace Crates
 
@@ -51,6 +51,9 @@ cargo run -p inferprobe-cli -- filter-trace trace.json --min-ms 2.0 --name-conta
 
 # Merge two or more trace/NDJSON files deterministically into a single JSON array
 cargo run -p inferprobe-cli -- merge-traces trace1.json trace2.ndjson --out merged.json --json
+
+# Export trace spans as RFC 4180 CSV to stdout or a file
+cargo run -p inferprobe-cli -- export-csv trace.json --out trace.csv
 
 # Stream live host system and process telemetry HUD
 cargo run -p inferprobe-cli -- hud --ticks 5 --interval-ms 500
