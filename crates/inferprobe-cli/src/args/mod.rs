@@ -403,6 +403,33 @@ pub(crate) fn parse_trace_out_args(
     Ok((trace, out))
 }
 
+pub(crate) fn parse_trace_flag_args<F>(
+    args: &[String],
+    cmd: &str,
+    mut on_flag: F,
+) -> Result<(String, bool), String>
+where
+    F: FnMut(&[String], &mut usize) -> Result<bool, String>,
+{
+    let (mut trace, mut json, mut i) = (None, false, 0);
+    while i < args.len() {
+        if on_flag(args, &mut i)? {
+            continue;
+        }
+        match args[i].as_str() {
+            "--json" if json => return Err("duplicate flag '--json'".into()),
+            "--json" => (json, i) = (true, i + 1),
+            f if f.starts_with('-') => return Err(format!("unknown {cmd} flag '{f}'")),
+            p if trace.is_some() => return Err(format!("unexpected {cmd} argument '{p}'")),
+            p => (trace, i) = (Some(p.to_string()), i + 1),
+        }
+    }
+    Ok((
+        trace.ok_or_else(|| format!("{cmd} requires <trace.json>"))?,
+        json,
+    ))
+}
+
 pub(crate) fn parse_two_trace_args<F>(
     args: &[String],
     cmd: &str,

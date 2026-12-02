@@ -10,25 +10,16 @@ pub struct ConcurrencyPeakArgs {
 
 /// Parses `inferprobe concurrency-peak <trace.json> [--max-concurrent N] [--json]`.
 pub fn parse_concurrency_peak(args: &[String]) -> Result<ConcurrencyPeakArgs, String> {
-    let (mut trace_file, mut max_concurrent, mut json, mut i) = (None, None, false, 0);
-    while i < args.len() {
-        match args[i].as_str() {
+    let mut max_concurrent = None;
+    let (trace_file, json) =
+        super::parse_trace_flag_args(args, "concurrency-peak", |a, i| match a[*i].as_str() {
             "--max-concurrent" => {
-                super::set_pos_usize(&mut max_concurrent, args, &mut i, "--max-concurrent")?
+                super::set_pos_usize(&mut max_concurrent, a, i, "--max-concurrent").map(|()| true)
             }
-            "--json" if json => return Err("duplicate flag '--json'".into()),
-            "--json" => (json, i) = (true, i + 1),
-            other if other.starts_with('-') => {
-                return Err(format!("unknown concurrency-peak flag '{other}'"));
-            }
-            path if trace_file.is_some() => {
-                return Err(format!("unexpected concurrency-peak argument '{path}'"));
-            }
-            path => (trace_file, i) = (Some(path.to_string()), i + 1),
-        }
-    }
+            _ => Ok(false),
+        })?;
     Ok(ConcurrencyPeakArgs {
-        trace_file: trace_file.ok_or("concurrency-peak requires <trace.json>")?,
+        trace_file,
         max_concurrent,
         json,
     })
