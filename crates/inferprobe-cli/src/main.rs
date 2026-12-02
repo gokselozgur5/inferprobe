@@ -7,6 +7,7 @@ mod cmd_ingest;
 mod cmd_report;
 mod cmd_run;
 mod hud;
+mod hud_live;
 
 use std::env;
 use std::fs;
