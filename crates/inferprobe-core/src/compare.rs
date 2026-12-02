@@ -76,6 +76,63 @@ impl CompareReport {
     }
 }
 
+/// Evaluates p50/p95/p99 percentage deltas between baseline and candidate metrics.
+pub fn compare_reports(
+    base: &BenchReportMetrics,
+    cand: &BenchReportMetrics,
+    policy: &ComparePolicy,
+) -> CompareReport {
+    let (p50_d, p95_d, p99_d) = (
+        pct_delta(base.p50_ms, cand.p50_ms),
+        pct_delta(base.p95_ms, cand.p95_ms),
+        pct_delta(base.p99_ms, cand.p99_ms),
+    );
+    let mean_d = base.mean_ms.zip(cand.mean_ms).map(|(b, c)| pct_delta(b, c));
+    let mut violations = Vec::new();
+    if let Some(limit) = policy.max_regression_pct {
+        for (name, delta) in [("p50", p50_d), ("p95", p95_d), ("p99", p99_d)] {
+            if delta > limit {
+                violations.push(format!("{name} +{delta:.2}% > +{limit:.2}%"));
+            }
+        }
+    }
+    if let Some(limit) = policy.max_p99_pct.filter(|&l| p99_d > l) {
+        violations.push(format!("p99 +{p99_d:.2}% > +{limit:.2}%"));
+    }
+    if let (Some(limit), Some(md)) = (policy.max_mean_pct, mean_d.or(Some(p50_d))) {
+        if md > limit {
+            violations.push(format!("mean +{md:.2}% > +{limit:.2}%"));
+        }
+    }
+    CompareReport {
+        passed: violations.is_empty(),
+        max_regression_pct: policy.max_regression_pct,
+        p50_baseline_ms: base.p50_ms,
+        p50_candidate_ms: cand.p50_ms,
+        p50_delta_pct: p50_d,
+        p95_baseline_ms: base.p95_ms,
+        p95_candidate_ms: cand.p95_ms,
+        p95_delta_pct: p95_d,
+        p99_baseline_ms: base.p99_ms,
+        p99_candidate_ms: cand.p99_ms,
+        p99_delta_pct: p99_d,
+        mean_delta_pct: mean_d,
+        violations,
+    }
+}
+
+fn pct_delta(base: f64, cand: f64) -> f64 {
+    if base <= 0.0 {
+        if cand <= 0.0 {
+            0.0
+        } else {
+            100.0
+        }
+    } else {
+        ((cand - base) / base) * 100.0
+    }
+}
+
 /// Parses a `bench --json`, `LatencySummary`, or trace report into `BenchReportMetrics`.
 pub fn parse_bench_report(content: &str) -> Result<BenchReportMetrics, String> {
     let obj_res = parse_object_metrics(content);
