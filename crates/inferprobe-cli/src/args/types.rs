@@ -19,6 +19,7 @@ use super::parse_merge_traces::MergeTracesArgs;
 use super::parse_rename_spans::RenameSpansArgs;
 use super::parse_sample::SampleArgs;
 use super::parse_slice_trace::SliceTraceArgs;
+use super::parse_sort_trace::SortTraceArgs;
 use super::parse_summary::SummaryArgs;
 use super::parse_tail_latency::TailLatencyArgs;
 use super::parse_throughput::ThroughputArgs;
@@ -85,6 +86,7 @@ pub enum CliCommand {
         json: bool,
     },
     SliceTrace(SliceTraceArgs),
+    SortTrace(SortTraceArgs),
     Summary(SummaryArgs),
     TailLatency(TailLatencyArgs),
     Throughput(ThroughputArgs),
