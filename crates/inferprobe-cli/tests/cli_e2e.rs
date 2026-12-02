@@ -1950,7 +1950,7 @@ fn test_cli_slice_trace_out_json_text_and_help() {
         .unwrap();
     assert!(text_cmd.status.success());
     assert!(String::from_utf8_lossy(&text_cmd.stdout)
-        .contains("matched=2/4, window=500..2000us, total_duration_ms=4.000"));
+        .contains("matched=2/4, window=500us..2000us, total_duration_ms=4.000"));
 
     let help = Command::new(bin).arg("--help").output().unwrap();
     assert!(String::from_utf8_lossy(&help.stdout).contains(
