@@ -17,6 +17,7 @@ mod cmd_ingest;
 mod cmd_merge_traces;
 mod cmd_report;
 mod cmd_run;
+mod cmd_slice_trace;
 mod cmd_stats;
 mod cmd_summary;
 mod cmd_tail_latency;
@@ -49,6 +50,7 @@ use cmd_ingest::exec_ingest;
 use cmd_merge_traces::exec_merge_traces;
 use cmd_report::exec_report;
 use cmd_run::exec_run;
+use cmd_slice_trace::exec_slice_trace;
 use cmd_stats::exec_stats;
 use cmd_summary::exec_summary;
 use cmd_tail_latency::exec_tail_latency;
@@ -114,6 +116,7 @@ fn main() {
         Ok(CliCommand::Hw) => exec_hw(),
         Ok(CliCommand::Doctor { json }) => exec_doctor(json),
         Ok(CliCommand::Stats { input_file, json }) => exec_stats(&input_file, json),
+        Ok(CliCommand::SliceTrace(opts)) => exec_slice_trace(&opts),
         Ok(CliCommand::Summary(opts)) => exec_summary(&opts),
         Ok(CliCommand::TailLatency(opts)) => exec_tail_latency(&opts),
         Ok(CliCommand::Timeline(opts)) => exec_timeline(&opts),
@@ -171,6 +174,9 @@ fn print_usage() {
     println!("  inferprobe hw");
     println!("  inferprobe doctor [--json]");
     println!("  inferprobe stats <input.json> [--json]");
+    println!(
+        "  inferprobe slice-trace <trace.json> [--start-us S] [--end-us E] [--out <path>] [--json]"
+    );
     println!("  inferprobe summary <trace.json> [--json]");
     println!("  inferprobe tail-latency <trace.json> [--limit N] [--json]");
     println!("  inferprobe timeline <trace.json> [--json]");

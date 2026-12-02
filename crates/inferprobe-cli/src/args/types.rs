@@ -11,6 +11,7 @@ use super::parse_filter_trace::FilterTraceArgs;
 use super::parse_flame_fold::FlameFoldArgs;
 use super::parse_group_by::GroupByArgs;
 use super::parse_merge_traces::MergeTracesArgs;
+use super::parse_slice_trace::SliceTraceArgs;
 use super::parse_summary::SummaryArgs;
 use super::parse_tail_latency::TailLatencyArgs;
 use super::parse_timeline::TimelineArgs;
@@ -68,6 +69,7 @@ pub enum CliCommand {
         input_file: String,
         json: bool,
     },
+    SliceTrace(SliceTraceArgs),
     Summary(SummaryArgs),
     TailLatency(TailLatencyArgs),
     Timeline(TimelineArgs),
