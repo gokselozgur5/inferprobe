@@ -10,6 +10,7 @@ pub mod check_gap;
 pub mod check_memory;
 pub mod check_names;
 pub mod check_order;
+pub mod check_total;
 pub mod check_trace;
 pub mod compare;
 pub mod concurrency_peak;
@@ -50,6 +51,7 @@ pub use check_gap::{check_max_idle_gap, CheckGapReport};
 pub use check_memory::{analyze_memory_growth, MemoryCheckReport};
 pub use check_names::{check_forbidden_names, CheckNamesReport, NameViolation};
 pub use check_order::{check_monotonic_order, CheckOrderReport, OrderViolation};
+pub use check_total::{check_total_duration, CheckTotalReport};
 pub use check_trace::{check_trace_outliers, SpanViolation, TraceCheckReport};
 pub use compare::{
     compare_reports, parse_bench_report, BenchReportMetrics, ComparePolicy, CompareReport,
