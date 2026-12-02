@@ -2,6 +2,7 @@ mod args;
 mod cmd_bench;
 mod cmd_budget;
 mod cmd_compare;
+mod cmd_diff_traces;
 mod cmd_doctor;
 mod cmd_hud;
 mod cmd_hw;
@@ -21,6 +22,7 @@ use args::{parse_cli_args, CliCommand};
 use cmd_bench::exec_bench_cmd;
 use cmd_budget::exec_budget;
 use cmd_compare::{exec_compare_with_policy, parse_key};
+use cmd_diff_traces::exec_diff_traces;
 use cmd_doctor::exec_doctor;
 use cmd_hud::exec_hud;
 use cmd_hw::exec_hw;
@@ -60,6 +62,7 @@ fn main() {
                 opts.json,
             );
         }
+        Ok(CliCommand::DiffTraces(opts)) => exec_diff_traces(&opts),
         Ok(CliCommand::Inspect { file }) => exec_inspect(&file),
         Ok(CliCommand::Report {
             trace_file,
@@ -106,6 +109,7 @@ fn print_usage() {
     println!(
         "  inferprobe compare <baseline.json> <candidate.json> [--max-regression-pct P] [--json]"
     );
+    println!("  inferprobe diff-traces <baseline.json> <candidate.json> [--limit N] [--json]");
     println!("  inferprobe inspect <trace.json>");
     println!("  inferprobe report <trace.json> --out <report.html>");
     println!("  inferprobe ingest <spans.ndjson> --out <trace.json>");
