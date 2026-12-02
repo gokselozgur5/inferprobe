@@ -77,3 +77,14 @@ pub fn collect_linux_process(
         threads,
     })
 }
+
+/// Captures initial `/proc/stat` and `/proc/<pid>/stat` tick baselines.
+pub fn seed_linux_baselines(pid: u32) -> (Option<(u64, u64)>, Option<u64>) {
+    let cpu = fs::read_to_string("/proc/stat")
+        .ok()
+        .and_then(|s| parse_proc_stat_cpu(&s));
+    let proc_t = fs::read_to_string(format!("/proc/{}/stat", pid))
+        .ok()
+        .and_then(|s| parse_proc_stat_ticks(&s));
+    (cpu, proc_t)
+}
