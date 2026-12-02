@@ -29,6 +29,7 @@ pub mod rename_spans;
 pub mod sample;
 pub mod slice_trace;
 pub mod sort_trace;
+pub mod span_histogram;
 pub mod stats;
 pub mod subproc;
 pub mod summary;
@@ -76,6 +77,7 @@ pub use rename_spans::{format_renamed_spans_json, rename_span_prefixes, RenameSp
 pub use sample::{format_sampled_spans_json, sample_spans, SampleReport};
 pub use slice_trace::{format_sliced_spans_json, slice_trace, SlicePolicy, SliceTraceReport};
 pub use sort_trace::{format_sorted_spans_json, sort_spans, SortTraceReport};
+pub use span_histogram::{span_histogram, SpanHistogramReport};
 pub use stats::{
     build_histogram_buckets, build_histogram_buckets_with_bins, compute_latency_stats,
     format_ascii_histogram, parse_latency_samples, HistogramBucket, LatencyStats,
