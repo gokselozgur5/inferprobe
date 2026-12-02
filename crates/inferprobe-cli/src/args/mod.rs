@@ -230,6 +230,33 @@ pub(crate) fn parse_pos_usize(args: &[String], i: &mut usize, flag: &str) -> Res
     Ok(val)
 }
 
+pub(crate) fn parse_text_flag(
+    slot: &mut Option<String>,
+    args: &[String],
+    i: &mut usize,
+    flag: &str,
+    allow_empty: bool,
+) -> Result<(), String> {
+    if slot.is_some() {
+        return Err(format!("duplicate flag '{flag}'"));
+    }
+    let val = args
+        .get(*i + 1)
+        .ok_or_else(|| format!("{flag} requires a value"))?;
+    if val.is_empty() && !allow_empty {
+        return Err(format!("{flag} must not be empty"));
+    }
+    if (!val.is_empty() && val.trim().is_empty())
+        || val.chars().any(char::is_control)
+        || val.starts_with("--")
+    {
+        return Err(format!("invalid {flag} value '{val}'"));
+    }
+    *slot = Some(val.clone());
+    *i += 2;
+    Ok(())
+}
+
 pub(crate) fn parse_limit(args: &[String], i: &mut usize) -> Result<usize, String> {
     parse_pos_usize(args, i, "--limit")
 }
