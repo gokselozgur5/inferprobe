@@ -1,6 +1,8 @@
 //! Deterministic execution trace slicing by microsecond `start_us` window.
 
 mod format;
+#[cfg(test)]
+mod tests;
 
 pub use format::format_sliced_spans_json;
 
