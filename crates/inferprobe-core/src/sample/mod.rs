@@ -1,5 +1,9 @@
 //! Deterministic trace downsampling by selecting every Nth span.
 
+mod format;
+
+pub use format::format_sampled_spans_json;
+
 use crate::trace::Span;
 
 /// Summary counts and preserved downsampled spans returned by [`sample_spans`].
