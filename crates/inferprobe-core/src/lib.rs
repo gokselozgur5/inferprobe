@@ -56,7 +56,7 @@ pub use stats::{
 };
 pub use subproc::run_subprocess_benchmark;
 pub use sys_telemetry::{LiveSnapshot, LiveTelemetrySampler, ProcessDetail, SystemTelemetry};
-pub use tail_latency::{SpanTailEntry, TailLatencyReport};
+pub use tail_latency::{tail_latency_by_name, SpanTailEntry, TailLatencyReport};
 pub use telemetry::{run_synthetic_pipeline, PipelineStageSpec, ProcessTelemetry};
 pub use top::{top_spans, TopSpanEntry, TopSpansReport};
 pub use trace::{Span, TraceSession};
