@@ -1,5 +1,7 @@
 //! JSON and human-readable text formatters for trace outlier reports.
 
+use std::fmt::Write;
+
 use super::{SpanViolation, TraceCheckReport};
 use crate::trace::escape_json;
 
@@ -41,5 +43,35 @@ impl TraceCheckReport {
             fmt_opt_f64(self.max_rss_mb),
             items.join(","),
         )
+    }
+
+    /// Formats the outlier check summary and violating spans as human-readable text.
+    pub fn to_text(&self) -> String {
+        let mut out = format!(
+            "inferprobe check-trace (spans={}, violations={})\n",
+            self.total_spans,
+            self.violations.len(),
+        );
+        for v in &self.violations {
+            let _ = writeln!(
+                out,
+                "[FAIL] #{} {} [stage={}, device={}, duration={:.3}ms, rss={}kb]: {}",
+                v.index,
+                v.name,
+                v.stage,
+                v.device,
+                v.duration_ms,
+                v.rss_kb,
+                v.reasons.join("; "),
+            );
+        }
+        let status = if self.passed { "PASSED" } else { "FAILED" };
+        let _ = writeln!(
+            out,
+            "STATUS: {status} ({}/{} spans violated)",
+            self.violations.len(),
+            self.total_spans,
+        );
+        out
     }
 }
