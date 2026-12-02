@@ -1,6 +1,8 @@
 //! Deterministic execution trace span sorter by `(start_us, duration_us, name)`.
 
 mod format;
+#[cfg(test)]
+mod tests;
 
 pub use format::format_sorted_spans_json;
 
