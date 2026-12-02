@@ -1,5 +1,8 @@
 //! Folded-stack flamegraph exporter for execution trace spans.
 
+#[cfg(test)]
+mod tests;
+
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
