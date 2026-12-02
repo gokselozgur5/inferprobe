@@ -63,7 +63,7 @@ pub use tail_latency::{tail_latency_by_name, SpanTailEntry, TailLatencyReport};
 pub use telemetry::{run_synthetic_pipeline, PipelineStageSpec, ProcessTelemetry};
 pub use top::{top_spans, TopSpanEntry, TopSpansReport};
 pub use trace::{Span, TraceSession};
-pub use validate::ValidateReport;
+pub use validate::{validate_trace, ValidateReport};
 
 /// Returns the inferprobe core version string.
 pub fn version() -> &'static str {
