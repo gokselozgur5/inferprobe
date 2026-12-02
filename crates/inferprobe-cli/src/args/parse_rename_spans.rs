@@ -73,3 +73,77 @@ pub fn parse_rename_spans(args: &[String]) -> Result<RenameSpansArgs, String> {
         json,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::args::{parse_cli_args, CliCommand};
+
+    fn s(items: &[&str]) -> Vec<String> {
+        items.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn test_parse_rename_spans_valid_flags_and_dispatch() {
+        let strip = parse_rename_spans(&s(&["t.json", "--from", "v1_", "--to", ""])).unwrap();
+        assert_eq!(
+            (strip.from_prefix.as_str(), strip.to_prefix.as_str()),
+            ("v1_", "")
+        );
+        assert!(strip.out_file.is_none() && !strip.json);
+
+        let full = parse_cli_args(&s(&[
+            "inferprobe",
+            "rename-spans",
+            "--json",
+            "--to",
+            "v2_",
+            "t.json",
+            "--from",
+            "v1_",
+            "--out",
+            "renamed.json",
+        ]))
+        .unwrap();
+        assert_eq!(
+            full,
+            CliCommand::RenameSpans(RenameSpansArgs {
+                trace_file: "t.json".into(),
+                from_prefix: "v1_".into(),
+                to_prefix: "v2_".into(),
+                out_file: Some("renamed.json".into()),
+                json: true,
+            })
+        );
+    }
+
+    #[test]
+    fn test_parse_rename_spans_rejects_invalid_inputs() {
+        for bad in [
+            &[][..],
+            &["t.json"],
+            &["--from", "v1_", "--to", "v2_"],
+            &["t.json", "--from", "v1_"],
+            &["t.json", "--to", "v2_"],
+            &["t.json", "--from"],
+            &["t.json", "--to"],
+            &["t.json", "--from", "", "--to", "v2_"],
+            &["t.json", "--from", "  ", "--to", "v2_"],
+            &["t.json", "--from", "v1_", "--to", "  "],
+            &["t.json", "--from", "v1_\n", "--to", "v2_"],
+            &["t.json", "--from", "--to", "v2_"],
+            &["t.json", "--from", "v1_", "--to", "--json"],
+            &["t.json", "--from", "a", "--from", "b", "--to", "c"],
+            &["t.json", "--from", "a", "--to", "b", "--to", "c"],
+            &["t.json", "--from", "a", "--to", "b", "--out", "--json"],
+            &["t.json", "--from", "a", "--to", "b", "--json", "--json"],
+            &["t.json", "--from", "a", "--to", "b", "--bogus"],
+            &["a.json", "b.json", "--from", "a", "--to", "b"],
+        ] {
+            assert!(
+                parse_rename_spans(&s(bad)).is_err(),
+                "expected err: {bad:?}"
+            );
+        }
+    }
+}
