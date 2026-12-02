@@ -2,7 +2,7 @@
 
 use std::fmt::Write;
 
-use super::HistogramBucket;
+use super::{HistogramBucket, LatencyStats};
 
 /// Formats histogram buckets into pure ASCII bar rows.
 pub fn format_ascii_histogram(buckets: &[HistogramBucket], bar_width: usize) -> String {
@@ -37,4 +37,28 @@ pub fn format_ascii_histogram(buckets: &[HistogramBucket], bar_width: usize) -> 
         );
     }
     out
+}
+
+impl LatencyStats {
+    /// Formats this summary's buckets into pure ASCII bar rows.
+    pub fn format_histogram(&self, bar_width: usize) -> String {
+        format_ascii_histogram(&self.buckets, bar_width)
+    }
+
+    /// Formats percentiles, mean, stddev, and ASCII histogram as readable text.
+    pub fn to_text(&self) -> String {
+        let mut out =
+            format!(
+            "count={} min={:.3}ms p50={:.3}ms p90={:.3}ms p95={:.3}ms p99={:.3}ms max={:.3}ms\n",
+            self.count, self.min_ms, self.p50_ms, self.p90_ms, self.p95_ms, self.p99_ms, self.max_ms
+        );
+        let _ = writeln!(
+            out,
+            "mean={:.3}ms stddev={:.3}ms",
+            self.mean_ms, self.stddev_ms
+        );
+        out.push_str("histogram:\n");
+        out.push_str(&self.format_histogram(24));
+        out
+    }
 }
