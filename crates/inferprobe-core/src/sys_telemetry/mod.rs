@@ -8,4 +8,5 @@ pub mod macos_sys;
 pub mod model;
 pub mod proc_collect;
 pub mod ps_parser;
+pub mod sampler;
 pub mod sys_collect;
