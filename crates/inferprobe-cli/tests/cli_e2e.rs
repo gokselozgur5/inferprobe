@@ -83,3 +83,39 @@ fn test_cli_bench_cmd_json_and_gate() {
         .expect("bench gate fail");
     assert_eq!(fail.code(), Some(1));
 }
+
+#[test]
+fn test_cli_hud_live_telemetry_and_validation() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let json_out = Command::new(bin)
+        .args(["hud", "--ticks", "2", "--interval-ms", "10", "--json"])
+        .output()
+        .expect("hud json");
+    assert!(json_out.status.success());
+    let json_str = String::from_utf8_lossy(&json_out.stdout);
+    let lines: Vec<&str> = json_str.lines().collect();
+    assert_eq!(lines.len(), 2);
+    assert!(lines[0].contains("\"tick\":0") && lines[1].contains("\"tick\":1"));
+    assert!(!lines[0].contains("\"rss_kb\":0") && lines[0].contains("\"mem_total_mb\":"));
+
+    let hud_out = Command::new(bin)
+        .args(["hud", "--ticks", "2", "--interval-ms", "10"])
+        .output()
+        .expect("hud text");
+    assert!(hud_out.status.success());
+    let text = String::from_utf8_lossy(&hud_out.stdout);
+    assert!(text.contains("LIVE SYSTEM & PROCESS HUD (tick 1/2)"));
+    assert!(text.contains("LIVE SYSTEM & PROCESS HUD (tick 2/2)"));
+    assert!(text.contains("CPU:") && text.contains("MEM:") && text.contains("PID:"));
+
+    let zero = Command::new(bin)
+        .args(["hud", "--ticks", "0"])
+        .status()
+        .unwrap();
+    assert!(!zero.success());
+    let bad_pid = Command::new(bin)
+        .args(["hud", "--pid", "99999999"])
+        .status()
+        .unwrap();
+    assert!(!bad_pid.success());
+}
