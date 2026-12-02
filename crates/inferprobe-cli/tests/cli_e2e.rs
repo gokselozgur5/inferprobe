@@ -1429,3 +1429,46 @@ fn test_cli_tail_latency_text_json_ndjson_and_help() {
         .contains("inferprobe tail-latency <trace.json> [--limit N] [--json]"));
     let _ = [trace, ndjson].iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_tail_latency_chrome_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let chrome = tmp.join("inferprobe_tail_chrome.json");
+    let empty = tmp.join("inferprobe_tail_empty.json");
+    let bad = tmp.join("inferprobe_tail_bad.json");
+    std::fs::write(&chrome, r#"{"traceEvents":[{"name":"beta","cat":"c","ph":"X","ts":0,"dur":3000},{"name":"alpha","cat":"c","ph":"X","ts":3000,"dur":1000},{"name":"alpha","cat":"c","ph":"X","ts":4000,"dur":5000}]}"#).unwrap();
+    std::fs::write(&empty, r#"{"spans":[]}"#).unwrap();
+    std::fs::write(&bad, "{bad").unwrap();
+
+    let ch = chrome.to_str().unwrap();
+    let out = Command::new(bin)
+        .args(["tail-latency", ch, "--json"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let json = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        json.find("\"rank\":1,\"name\":\"alpha\"").unwrap()
+            < json.find("\"rank\":2,\"name\":\"beta\"").unwrap()
+    );
+
+    for bad_args in [
+        &["tail-latency"][..],
+        &["tail-latency", "missing_tail_36.json"],
+        &["tail-latency", empty.to_str().unwrap()],
+        &["tail-latency", bad.to_str().unwrap()],
+        &["tail-latency", ch, "--limit", "0"],
+        &["tail-latency", ch, "--limit", "2", "--limit", "3"],
+        &["tail-latency", ch, "--bogus"],
+    ] {
+        assert_eq!(
+            Command::new(bin).args(bad_args).status().unwrap().code(),
+            Some(1)
+        );
+    }
+    let _ = [chrome, empty, bad]
+        .iter()
+        .map(std::fs::remove_file)
+        .count();
+}
