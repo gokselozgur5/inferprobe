@@ -2728,3 +2728,42 @@ fn test_cli_sample_ndjson_chrome_and_errors() {
     }
     let _ = f.iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_check_order_pass_fail_json_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let ok_f = tmp.join("inferprobe_check_order_ok.json");
+    let bad_f = tmp.join("inferprobe_check_order_bad.json");
+    std::fs::write(&ok_f, r#"{"spans":[{"name":"a","stage":"in","start_us":0,"duration_us":100},{"name":"b","stage":"gpu","start_us":100,"duration_us":200},{"name":"c","stage":"out","start_us":100,"duration_us":50}]}"#).unwrap();
+    std::fs::write(&bad_f, r#"{"spans":[{"name":"a","stage":"in","start_us":0,"duration_us":100},{"name":"b","stage":"gpu","start_us":1000,"duration_us":200},{"name":"skew","stage":"out","start_us":500,"duration_us":50}]}"#).unwrap();
+    let (ok_p, bad_p) = (ok_f.to_str().unwrap(), bad_f.to_str().unwrap());
+    let run = |a: &[&str]| Command::new(bin).args(a).output().unwrap();
+
+    let pass_json = run(&["check-order", ok_p, "--json"]);
+    assert!(pass_json.status.success());
+    assert!(String::from_utf8_lossy(&pass_json.stdout)
+        .contains("\"passed\":true,\"total_spans\":3,\"violation_count\":0,\"violations\":[]"));
+
+    let pass_text = run(&["check-order", ok_p]);
+    assert!(pass_text.status.success());
+    assert!(String::from_utf8_lossy(&pass_text.stdout)
+        .contains("STATUS: PASSED (0/3 spans out of order)"));
+
+    let fail_json = run(&["check-order", bad_p, "--json"]);
+    assert_eq!(fail_json.status.code(), Some(1));
+    let j = String::from_utf8_lossy(&fail_json.stdout);
+    assert!(j.contains("\"passed\":false,\"total_spans\":3,\"violation_count\":1"));
+    assert!(j.contains("\"index\":2,\"name\":\"skew\",\"start_us\":500,\"prev_start_us\":1000"));
+
+    let fail_text = run(&["check-order", bad_p]);
+    assert_eq!(fail_text.status.code(), Some(1));
+    let t = String::from_utf8_lossy(&fail_text.stdout);
+    assert!(t.contains("[FAIL] #2 skew: start_us 500 < prev_start_us 1000"));
+    assert!(t.contains("STATUS: FAILED (1/3 spans out of order)"));
+
+    let help = run(&["--help"]);
+    assert!(String::from_utf8_lossy(&help.stdout)
+        .contains("inferprobe check-order <trace.json> [--json]"));
+    let _ = [ok_f, bad_f].iter().map(std::fs::remove_file).count();
+}
