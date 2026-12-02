@@ -4,6 +4,7 @@
 //! Chrome Trace export, telemetry sampling, and regression gating.
 
 pub mod budget;
+pub mod check_memory;
 pub mod check_trace;
 pub mod compare;
 pub mod diff_traces;
@@ -24,6 +25,7 @@ pub mod top;
 pub mod trace;
 
 pub use budget::{evaluate_budget, BudgetCheck, BudgetPolicy, BudgetReport};
+pub use check_memory::{analyze_memory_growth, MemoryCheckReport};
 pub use check_trace::{check_trace_outliers, SpanViolation, TraceCheckReport};
 pub use compare::{
     compare_reports, parse_bench_report, BenchReportMetrics, ComparePolicy, CompareReport,
