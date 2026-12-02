@@ -2934,3 +2934,54 @@ fn test_cli_span_histogram_json_text_bins_and_help() {
         .contains("inferprobe span-histogram <trace.json> --name <span_name> [--bins N] [--json]"));
     let _ = std::fs::remove_file(trace);
 }
+
+#[test]
+fn test_cli_span_histogram_ndjson_chrome_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let f = ["in.ndjson", "ch.json", "em.json", "bad.json"]
+        .map(|n| tmp.join(format!("inferprobe_span_hist_err_{n}")));
+    let payloads = [
+        "{\"name\":\"rpc\",\"stage\":\"net\",\"start_us\":0,\"duration_us\":1000}\n{\"name\":\"rpc\",\"stage\":\"net\",\"start_us\":100,\"duration_us\":3000}\n{\"name\":\"other\",\"stage\":\"io\",\"start_us\":200,\"duration_us\":9000}\n",
+        r#"{"traceEvents":[{"name":"kern","cat":"gpu","ph":"X","ts":0,"dur":2000},{"name":"kern","cat":"gpu","ph":"X","ts":200,"dur":6000}]}"#,
+        r#"{"spans":[]}"#,
+        "{bad",
+    ];
+    for (p, s) in f.iter().zip(payloads) {
+        std::fs::write(p, s).unwrap();
+    }
+    let p: Vec<_> = f.iter().map(|x| x.to_str().unwrap()).collect();
+    let run = |a: &[&str]| Command::new(bin).args(a).output().unwrap();
+
+    let nd = run(&["span-histogram", p[0], "--name", "rpc", "--json"]);
+    assert!(nd.status.success());
+    assert!(String::from_utf8_lossy(&nd.stdout)
+        .contains(r#""name":"rpc","count":2,"min_ms":1.000,"p50_ms":2.000"#));
+
+    let ch = run(&["span-histogram", p[1], "--name", "kern", "--bins", "3"]);
+    assert!(ch.status.success());
+    assert!(
+        String::from_utf8_lossy(&ch.stdout).contains("inferprobe span-histogram name=kern count=2")
+    );
+
+    for bad in [
+        &["span-histogram"][..],
+        &["span-histogram", p[0]],
+        &[
+            "span-histogram",
+            "missing_span_hist_68.json",
+            "--name",
+            "rpc",
+        ],
+        &["span-histogram", p[2], "--name", "rpc"],
+        &["span-histogram", p[3], "--name", "rpc"],
+        &["span-histogram", p[0], "--name", "nonexistent"],
+        &["span-histogram", p[0], "--name", "rpc", "--bins", "0"],
+        &["span-histogram", p[0], "--name", "rpc", "--json", "--json"],
+        &["span-histogram", p[0], "--name", "rpc", "--bogus"],
+        &["span-histogram", p[0], p[1], "--name", "rpc"],
+    ] {
+        assert_eq!(run(bad).status.code(), Some(1));
+    }
+    let _ = f.iter().map(std::fs::remove_file).count();
+}
