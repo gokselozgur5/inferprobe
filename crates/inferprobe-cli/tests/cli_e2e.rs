@@ -1719,3 +1719,42 @@ fn test_cli_timeline_chrome_zero_wall_and_errors() {
     }
     let _ = files.iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_flame_fold_stdout_out_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let trace = tmp.join("inferprobe_flame_fold_in.json");
+    let out = tmp.join("inferprobe_flame_fold_out.folded");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"forward pass","stage":"gpu","start_us":0,"duration_us":1500},{"name":"prep","stage":"in","start_us":1500,"duration_us":500},{"name":"forward\npass","stage":"gpu","start_us":2000,"duration_us":2500}]}"#,
+    )
+    .unwrap();
+    let expected = "forward_pass 4000\nprep 500\n";
+
+    let stdout_cmd = Command::new(bin)
+        .args(["flame-fold", trace.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(stdout_cmd.status.success());
+    assert_eq!(String::from_utf8_lossy(&stdout_cmd.stdout), expected);
+
+    let file_cmd = Command::new(bin)
+        .args([
+            "flame-fold",
+            trace.to_str().unwrap(),
+            "--out",
+            out.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(file_cmd.status.success());
+    assert!(String::from_utf8_lossy(&file_cmd.stdout).contains("Exported 3 spans to"));
+    assert_eq!(std::fs::read_to_string(&out).unwrap(), expected);
+
+    let help = Command::new(bin).arg("--help").output().unwrap();
+    assert!(String::from_utf8_lossy(&help.stdout)
+        .contains("inferprobe flame-fold <trace.json> [--out <path.folded>]"));
+    let _ = [trace, out].iter().map(std::fs::remove_file).count();
+}
