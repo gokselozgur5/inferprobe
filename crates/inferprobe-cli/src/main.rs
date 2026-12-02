@@ -8,6 +8,7 @@ mod cmd_diff_traces;
 mod cmd_doctor;
 mod cmd_export_csv;
 mod cmd_filter_trace;
+mod cmd_group_by;
 mod cmd_hud;
 mod cmd_hw;
 mod cmd_ingest;
@@ -33,6 +34,7 @@ use cmd_diff_traces::exec_diff_traces;
 use cmd_doctor::exec_doctor;
 use cmd_export_csv::exec_export_csv;
 use cmd_filter_trace::exec_filter_trace;
+use cmd_group_by::exec_group_by;
 use cmd_hud::exec_hud;
 use cmd_hw::exec_hw;
 use cmd_ingest::exec_ingest;
@@ -77,6 +79,7 @@ fn main() {
         Ok(CliCommand::DiffTraces(opts)) => exec_diff_traces(&opts),
         Ok(CliCommand::ExportCsv(opts)) => exec_export_csv(&opts),
         Ok(CliCommand::FilterTrace(opts)) => exec_filter_trace(&opts),
+        Ok(CliCommand::GroupBy(opts)) => exec_group_by(&opts),
         Ok(CliCommand::Inspect { file }) => exec_inspect(&file),
         Ok(CliCommand::MergeTraces(opts)) => exec_merge_traces(&opts),
         Ok(CliCommand::Report {
@@ -132,6 +135,9 @@ fn print_usage() {
     println!("  inferprobe export-csv <trace.json> [--out <path.csv>]");
     println!(
         "  inferprobe filter-trace <trace.json> [--min-ms X] [--name-contains S] [--out <path>] [--json]"
+    );
+    println!(
+        "  inferprobe group-by <trace.json> [--sort-by total|count|avg|max] [--limit N] [--json]"
     );
     println!("  inferprobe inspect <trace.json>");
     println!(
