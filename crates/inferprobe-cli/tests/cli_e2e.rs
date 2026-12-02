@@ -658,3 +658,58 @@ fn test_cli_diff_traces_tie_break_chrome_and_errors() {
         .map(std::fs::remove_file)
         .count();
 }
+
+#[test]
+fn test_cli_check_trace_pass_text_json_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let trace = tmp.join("inferprobe_check_pass.json");
+    let ndjson = tmp.join("inferprobe_check_pass.ndjson");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"prep","stage":"in","start_us":0,"duration_us":1500,"rss_kb":8192},{"name":"infer","stage":"gpu","start_us":1500,"duration_us":3000,"rss_kb":16384}]}"#,
+    )
+    .unwrap();
+    std::fs::write(
+        &ndjson,
+        "{\"name\":\"a\",\"stage\":\"s\",\"start_us\":0,\"duration_us\":2000,\"rss_kb\":4096}\n",
+    )
+    .unwrap();
+
+    let text_out = Command::new(bin)
+        .args([
+            "check-trace",
+            trace.to_str().unwrap(),
+            "--max-span-ms",
+            "5.0",
+            "--max-rss-mb",
+            "32",
+        ])
+        .output()
+        .unwrap();
+    assert!(text_out.status.success());
+    let text = String::from_utf8_lossy(&text_out.stdout);
+    assert!(text.contains("inferprobe check-trace (spans=2, violations=0)"));
+    assert!(text.contains("STATUS: PASSED (0/2 spans violated)"));
+
+    let json_out = Command::new(bin)
+        .args([
+            "check-trace",
+            ndjson.to_str().unwrap(),
+            "--max-span-ms",
+            "2.0",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(json_out.status.success());
+    let json = String::from_utf8_lossy(&json_out.stdout);
+    assert!(json.contains("\"passed\":true,\"total_spans\":1,\"violation_count\":0"));
+    assert!(json.contains("\"max_span_ms\":2.000,\"max_rss_mb\":null,\"violations\":[]"));
+
+    let help = Command::new(bin).arg("--help").output().unwrap();
+    assert!(String::from_utf8_lossy(&help.stdout).contains(
+        "inferprobe check-trace <trace.json> [--max-span-ms X] [--max-rss-mb M] [--json]"
+    ));
+    let _ = [trace, ndjson].iter().map(std::fs::remove_file).count();
+}
