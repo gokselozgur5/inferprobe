@@ -5,6 +5,7 @@ mod cmd_cardinality;
 mod cmd_check_diff;
 mod cmd_check_memory;
 mod cmd_check_names;
+mod cmd_check_order;
 mod cmd_check_trace;
 mod cmd_compare;
 mod cmd_concurrency_peak;
@@ -45,6 +46,7 @@ use cmd_cardinality::exec_cardinality;
 use cmd_check_diff::exec_check_diff;
 use cmd_check_memory::exec_check_memory;
 use cmd_check_names::exec_check_names;
+use cmd_check_order::exec_check_order;
 use cmd_check_trace::exec_check_trace;
 use cmd_compare::{exec_compare_with_policy, parse_key};
 use cmd_concurrency_peak::exec_concurrency_peak;
@@ -98,6 +100,7 @@ fn main() {
         Ok(CliCommand::CheckDiff(opts)) => exec_check_diff(&opts),
         Ok(CliCommand::CheckMemory(opts)) => exec_check_memory(&opts),
         Ok(CliCommand::CheckNames(opts)) => exec_check_names(&opts),
+        Ok(CliCommand::CheckOrder(opts)) => exec_check_order(&opts),
         Ok(CliCommand::CheckTrace(opts)) => exec_check_trace(&opts),
         Ok(CliCommand::Compare(opts)) => {
             exec_compare_with_policy(
@@ -176,6 +179,7 @@ fn print_usage() {
     println!(
         "  inferprobe check-names <trace.json> --forbid <pattern> [--forbid <pattern>...] [--json]"
     );
+    println!("  inferprobe check-order <trace.json> [--json]");
     println!("  inferprobe check-trace <trace.json> [--max-span-ms X] [--max-rss-mb M] [--json]");
     println!(
         "  inferprobe compare <baseline.json> <candidate.json> [--max-regression-pct P] [--json]"
