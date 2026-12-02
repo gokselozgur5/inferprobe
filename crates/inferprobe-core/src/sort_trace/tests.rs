@@ -43,3 +43,32 @@ fn test_sort_spans_tie_breakers_and_stability() {
         ]
     );
 }
+
+#[test]
+fn test_sort_trace_report_json_and_text_formatting() {
+    let spans = [
+        Span::new("post\"1", "out\\0", 500, 1_500, "gpu:0", 4096),
+        Span::new("prep", "in", 10, 500, "cpu", 1024),
+    ];
+    let rep = sort_spans(&spans).unwrap();
+    let arr = format_sorted_spans_json(&rep.spans);
+    assert_eq!(
+        crate::ndjson::parse_trace_json_or_ndjson(&arr)
+            .unwrap()
+            .spans(),
+        rep.spans.as_slice()
+    );
+    let json = rep.to_json();
+    assert!(json.starts_with(
+        "{\"total_spans\":2,\"reordered_count\":2,\"was_already_sorted\":false,\"spans\":["
+    ));
+    assert!(json.contains("\"name\":\"post\\\"1\",\"stage\":\"out\\\\0\""));
+    let text = rep.to_text();
+    assert!(text.contains("inferprobe sort-trace (spans=2, reordered=2, already_sorted=false)"));
+    assert!(
+        text.contains("  #1 prep [stage=in, device=cpu, start=10us, duration=0.500ms, rss=1024kb]")
+    );
+    assert!(text.contains(
+        "  #2 post\"1 [stage=out\\0, device=gpu:0, start=500us, duration=1.500ms, rss=4096kb]"
+    ));
+}
