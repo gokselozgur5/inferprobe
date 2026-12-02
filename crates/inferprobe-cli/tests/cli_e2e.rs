@@ -1798,3 +1798,49 @@ fn test_cli_flame_fold_ndjson_chrome_and_errors() {
     }
     let _ = files.iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_check_diff_pass_json_ndjson_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let f = ["b.json", "c.json", "b.ndjson", "c.ndjson"]
+        .map(|n| tmp.join(format!("inferprobe_cd_ok_{n}")));
+    let payloads = [
+        r#"{"spans":[{"name":"prep","stage":"in","start_us":0,"duration_us":1000},{"name":"infer","stage":"gpu","start_us":1000,"duration_us":2000}]}"#,
+        r#"{"spans":[{"name":"prep","stage":"in","start_us":0,"duration_us":1100},{"name":"infer","stage":"gpu","start_us":1100,"duration_us":1900}]}"#,
+        "{\"name\":\"op\",\"stage\":\"s\",\"start_us\":0,\"duration_us\":2000}\n",
+        "{\"name\":\"op\",\"stage\":\"s\",\"start_us\":0,\"duration_us\":2100}\n",
+    ];
+    for (p, s) in f.iter().zip(payloads) {
+        std::fs::write(p, s).unwrap();
+    }
+    let text_out = Command::new(bin)
+        .args(["check-diff", f[0].to_str().unwrap(), f[1].to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(text_out.status.success());
+    let text = String::from_utf8_lossy(&text_out.stdout);
+    assert!(text.contains("inferprobe check-diff (compared=2 names, baseline=2 spans, candidate=2 spans, max_regression_pct=10.00%, regressions=0)"));
+    assert!(text.contains("STATUS: PASSED (0/2 span names regressed)"));
+
+    let json_out = Command::new(bin)
+        .args([
+            "check-diff",
+            f[2].to_str().unwrap(),
+            f[3].to_str().unwrap(),
+            "--max-regression-pct",
+            "5",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(json_out.status.success());
+    assert!(String::from_utf8_lossy(&json_out.stdout)
+        .contains("\"passed\":true,\"max_regression_pct\":5.00,\"baseline_spans\":1,\"candidate_spans\":1,\"compared_names\":1,\"regression_count\":0"));
+
+    let help = Command::new(bin).arg("--help").output().unwrap();
+    assert!(String::from_utf8_lossy(&help.stdout).contains(
+        "inferprobe check-diff <baseline.json> <candidate.json> [--max-regression-pct P] [--json]"
+    ));
+    let _ = f.iter().map(std::fs::remove_file).count();
+}
