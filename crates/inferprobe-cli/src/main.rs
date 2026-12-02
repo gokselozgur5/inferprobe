@@ -16,6 +16,7 @@ mod cmd_merge_traces;
 mod cmd_report;
 mod cmd_run;
 mod cmd_stats;
+mod cmd_summary;
 mod cmd_tail_latency;
 mod cmd_top;
 mod hud;
@@ -43,6 +44,7 @@ use cmd_merge_traces::exec_merge_traces;
 use cmd_report::exec_report;
 use cmd_run::exec_run;
 use cmd_stats::exec_stats;
+use cmd_summary::exec_summary;
 use cmd_tail_latency::exec_tail_latency;
 use cmd_top::exec_top;
 use hud::print_bench_hud;
@@ -102,6 +104,7 @@ fn main() {
         Ok(CliCommand::Hw) => exec_hw(),
         Ok(CliCommand::Doctor { json }) => exec_doctor(json),
         Ok(CliCommand::Stats { input_file, json }) => exec_stats(&input_file, json),
+        Ok(CliCommand::Summary(opts)) => exec_summary(&opts),
         Ok(CliCommand::TailLatency(opts)) => exec_tail_latency(&opts),
         Ok(CliCommand::Top(opts)) => exec_top(&opts),
         Ok(CliCommand::Hud {
@@ -152,6 +155,7 @@ fn print_usage() {
     println!("  inferprobe hw");
     println!("  inferprobe doctor [--json]");
     println!("  inferprobe stats <input.json> [--json]");
+    println!("  inferprobe summary <trace.json> [--json]");
     println!("  inferprobe tail-latency <trace.json> [--limit N] [--json]");
     println!("  inferprobe top <trace.json> [--limit N] [--json]");
     println!("  inferprobe hud [--ticks N] [--interval-ms MS] [--pid PID] [--json]");

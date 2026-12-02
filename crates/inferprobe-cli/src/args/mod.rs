@@ -14,6 +14,7 @@ pub mod parse_merge_traces;
 pub mod parse_report_ingest;
 pub mod parse_run;
 pub mod parse_stats;
+pub mod parse_summary;
 pub mod parse_tail_latency;
 pub mod parse_top;
 pub mod types;
@@ -34,6 +35,7 @@ use parse_merge_traces::parse_merge_traces;
 use parse_report_ingest::{parse_ingest, parse_report};
 use parse_run::parse_run;
 use parse_stats::parse_stats;
+use parse_summary::parse_summary;
 use parse_tail_latency::parse_tail_latency;
 use parse_top::parse_top;
 
@@ -59,6 +61,7 @@ pub fn parse_cli_args(args: &[String]) -> Result<CliCommand, String> {
         "hw" => Ok(CliCommand::Hw),
         "doctor" => parse_doctor(&args[2..]),
         "stats" => parse_stats(&args[2..]),
+        "summary" => parse_summary(&args[2..]).map(CliCommand::Summary),
         "tail-latency" => parse_tail_latency(&args[2..]).map(CliCommand::TailLatency),
         "top" => parse_top(&args[2..]).map(CliCommand::Top),
         "hud" => parse_hud(&args[2..]),
