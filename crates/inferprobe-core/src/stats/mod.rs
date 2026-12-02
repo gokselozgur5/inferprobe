@@ -50,3 +50,24 @@ impl LatencyStats {
         )
     }
 }
+
+/// Computes percentiles, mean, stddev, and histogram buckets from millisecond latency samples.
+pub fn compute_latency_stats(samples_ms: &[f64]) -> Result<LatencyStats, String> {
+    let sorted = buckets::validate_and_sort(samples_ms)?;
+    let count = sorted.len();
+    let (min_ms, max_ms) = (sorted[0], sorted[count - 1]);
+    let mean_ms = sorted.iter().sum::<f64>() / (count as f64);
+    let variance = sorted.iter().map(|&v| (v - mean_ms).powi(2)).sum::<f64>() / (count as f64);
+    Ok(LatencyStats {
+        count,
+        min_ms,
+        p50_ms: crate::histogram::percentile(&sorted, 50.0),
+        p90_ms: crate::histogram::percentile(&sorted, 90.0),
+        p95_ms: crate::histogram::percentile(&sorted, 95.0),
+        p99_ms: crate::histogram::percentile(&sorted, 99.0),
+        max_ms,
+        mean_ms,
+        stddev_ms: variance.sqrt(),
+        buckets: buckets::buckets_from_sorted(&sorted),
+    })
+}
