@@ -56,3 +56,33 @@ fn test_sample_spans_validation_and_selection() {
     );
     assert_eq!(beyond_len.spans, vec![spans[0].clone()]);
 }
+
+#[test]
+fn test_sample_report_json_and_text_formatting() {
+    let spans = vec![
+        Span::new("op\"1", "s\\0", 10, 1_500, "gpu:0", 4096),
+        Span::new("skip", "mid", 1510, 500, "cpu", 1024),
+        Span::new("tail", "out", 2010, 2_500, "npu:0", 2048),
+    ];
+    let rep = sample_spans(&spans, 2).unwrap();
+    let arr = format_sampled_spans_json(&rep.spans);
+    assert_eq!(
+        crate::ndjson::parse_trace_json_or_ndjson(&arr)
+            .unwrap()
+            .spans(),
+        rep.spans.as_slice()
+    );
+    let json = rep.to_json();
+    assert!(json.starts_with(
+        "{\"total_spans\":3,\"sampled_spans\":2,\"every\":2,\"total_duration_ms\":4.000,\"spans\":["
+    ));
+    assert!(json.contains("\"name\":\"op\\\"1\",\"stage\":\"s\\\\0\""));
+    let text = rep.to_text();
+    assert!(text.contains("inferprobe sample (sampled=2/3, every=2, total_duration_ms=4.000)"));
+    assert!(text.contains(
+        "  #1 op\"1 [stage=s\\0, device=gpu:0, start=10us, duration=1.500ms, rss=4096kb]"
+    ));
+    assert!(text.contains(
+        "  #2 tail [stage=out, device=npu:0, start=2010us, duration=2.500ms, rss=2048kb]"
+    ));
+}
