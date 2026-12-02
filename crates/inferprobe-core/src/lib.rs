@@ -38,7 +38,7 @@ pub use stats::{
 pub use subproc::run_subprocess_benchmark;
 pub use sys_telemetry::{LiveSnapshot, LiveTelemetrySampler, ProcessDetail, SystemTelemetry};
 pub use telemetry::{run_synthetic_pipeline, PipelineStageSpec, ProcessTelemetry};
-pub use top::{TopSpanEntry, TopSpansReport};
+pub use top::{top_spans, TopSpanEntry, TopSpansReport};
 pub use trace::{Span, TraceSession};
 
 /// Returns the inferprobe core version string.
