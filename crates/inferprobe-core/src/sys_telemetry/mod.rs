@@ -7,3 +7,4 @@ pub mod macos_collect;
 pub mod macos_sys;
 pub mod model;
 pub mod ps_parser;
+pub mod sys_collect;
