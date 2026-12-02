@@ -1,6 +1,8 @@
 //! Wall-clock span, total execution time, and concurrency factor analysis.
 
 mod format;
+#[cfg(test)]
+mod tests;
 
 use crate::trace::Span;
 
