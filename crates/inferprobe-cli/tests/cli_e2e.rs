@@ -1108,3 +1108,46 @@ fn test_cli_export_csv_stdout_out_and_help() {
         .contains("inferprobe export-csv <trace.json> [--out <path.csv>]"));
     let _ = [trace, out].iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_export_csv_ndjson_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let ndjson = tmp.join("inferprobe_export_csv_in.ndjson");
+    let empty = tmp.join("inferprobe_export_csv_empty.json");
+    let bad = tmp.join("inferprobe_export_csv_bad.json");
+    std::fs::write(
+        &ndjson,
+        "{\"name\":\"prep\",\"stage\":\"in\",\"start_us\":10,\"duration_us\":1500,\"rss_kb\":1024}\n{\"name\":\"line\\n2\",\"stage\":\"gpu\",\"start_us\":1510,\"duration_us\":2500,\"rss_kb\":4096}\n",
+    )
+    .unwrap();
+    std::fs::write(&empty, r#"{"spans":[]}"#).unwrap();
+    std::fs::write(&bad, "{bad").unwrap();
+
+    let nd = ndjson.to_str().unwrap();
+    let out = Command::new(bin).args(["export-csv", nd]).output().unwrap();
+    assert!(out.status.success());
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout),
+        "name,start_us,duration_ms,rss_kb\nprep,10,1.500,1024\n\"line\n2\",1510,2.500,4096\n"
+    );
+
+    for bad_args in [
+        &["export-csv"][..],
+        &["export-csv", "missing_30.json"],
+        &["export-csv", bad.to_str().unwrap()],
+        &["export-csv", empty.to_str().unwrap()],
+        &["export-csv", nd, "--bogus"],
+        &["export-csv", nd, "--out"],
+        &["export-csv", nd, "--out", "a", "--out", "b"],
+    ] {
+        assert_eq!(
+            Command::new(bin).args(bad_args).status().unwrap().code(),
+            Some(1)
+        );
+    }
+    let _ = [ndjson, empty, bad]
+        .iter()
+        .map(std::fs::remove_file)
+        .count();
+}
