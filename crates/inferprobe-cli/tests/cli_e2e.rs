@@ -713,3 +713,84 @@ fn test_cli_check_trace_pass_text_json_and_help() {
     ));
     let _ = [trace, ndjson].iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_check_trace_violations_chrome_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let chrome = tmp.join("inferprobe_check_chrome.json");
+    let empty = tmp.join("inferprobe_check_empty.json");
+    let bad = tmp.join("inferprobe_check_bad.json");
+    std::fs::write(
+        &chrome,
+        r#"{"traceEvents":[{"name":"ok","cat":"c","ph":"X","ts":0,"dur":2000,"args":{"rss_kb":4096}},{"name":"slow","cat":"c","ph":"X","ts":2000,"dur":8000,"args":{"rss_kb":4096}},{"name":"mem","cat":"c","ph":"X","ts":10000,"dur":1000,"args":{"rss_kb":65536}}]}"#,
+    )
+    .unwrap();
+    std::fs::write(&empty, r#"{"spans":[]}"#).unwrap();
+    std::fs::write(&bad, "{bad").unwrap();
+
+    let fail_json = Command::new(bin)
+        .args([
+            "check-trace",
+            chrome.to_str().unwrap(),
+            "--max-span-ms",
+            "5",
+            "--max-rss-mb",
+            "32",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(fail_json.status.code(), Some(1));
+    let json = String::from_utf8_lossy(&fail_json.stdout);
+    assert!(json.contains("\"passed\":false,\"total_spans\":3,\"violation_count\":2"));
+    assert!(json.contains("\"name\":\"slow\"") && json.contains("\"name\":\"mem\""));
+
+    let fail_text = Command::new(bin)
+        .args([
+            "check-trace",
+            chrome.to_str().unwrap(),
+            "--max-rss-mb",
+            "32",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(fail_text.status.code(), Some(1));
+    let text = String::from_utf8_lossy(&fail_text.stdout);
+    assert!(text.contains("[FAIL] #2 mem") && text.contains("STATUS: FAILED (1/3 spans violated)"));
+
+    for bad_args in [
+        &["check-trace", "missing_check_24.json", "--max-span-ms", "5"][..],
+        &["check-trace", empty.to_str().unwrap(), "--max-span-ms", "5"],
+        &["check-trace", bad.to_str().unwrap(), "--max-span-ms", "5"],
+        &["check-trace", chrome.to_str().unwrap()],
+        &[
+            "check-trace",
+            chrome.to_str().unwrap(),
+            "--max-span-ms",
+            "-1",
+        ],
+        &[
+            "check-trace",
+            chrome.to_str().unwrap(),
+            "--max-rss-mb",
+            "NaN",
+        ],
+        &[
+            "check-trace",
+            chrome.to_str().unwrap(),
+            "--max-span-ms",
+            "5",
+            "--bogus",
+        ],
+    ] {
+        assert_eq!(
+            Command::new(bin).args(bad_args).status().unwrap().code(),
+            Some(1)
+        );
+    }
+    let _ = [chrome, empty, bad]
+        .iter()
+        .map(std::fs::remove_file)
+        .count();
+}
