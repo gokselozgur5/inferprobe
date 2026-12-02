@@ -22,6 +22,7 @@ mod cmd_merge_traces;
 mod cmd_rename_spans;
 mod cmd_report;
 mod cmd_run;
+mod cmd_sample;
 mod cmd_slice_trace;
 mod cmd_stats;
 mod cmd_summary;
@@ -61,6 +62,7 @@ use cmd_merge_traces::exec_merge_traces;
 use cmd_rename_spans::exec_rename_spans;
 use cmd_report::exec_report;
 use cmd_run::exec_run;
+use cmd_sample::exec_sample;
 use cmd_slice_trace::exec_slice_trace;
 use cmd_stats::exec_stats;
 use cmd_summary::exec_summary;
@@ -115,6 +117,7 @@ fn main() {
         Ok(CliCommand::Inspect { file }) => exec_inspect(&file),
         Ok(CliCommand::MergeTraces(opts)) => exec_merge_traces(&opts),
         Ok(CliCommand::RenameSpans(opts)) => exec_rename_spans(&opts),
+        Ok(CliCommand::Sample(opts)) => exec_sample(&opts),
         Ok(CliCommand::Report {
             trace_file,
             out_file,
@@ -195,6 +198,7 @@ fn print_usage() {
     println!(
         "  inferprobe rename-spans <trace.json> --from <prefix> --to <new> [--out <path>] [--json]"
     );
+    println!("  inferprobe sample <trace.json> --every N [--out <path>] [--json]");
     println!("  inferprobe report <trace.json> --out <report.html>");
     println!("  inferprobe ingest <spans.ndjson> --out <trace.json>");
     println!("  inferprobe run [--iterations N] [--out FILE] [--html FILE] -- <cmd> [args...]");

@@ -20,6 +20,7 @@ pub mod parse_merge_traces;
 pub mod parse_rename_spans;
 pub mod parse_report_ingest;
 pub mod parse_run;
+pub mod parse_sample;
 pub mod parse_slice_trace;
 pub mod parse_stats;
 pub mod parse_summary;
@@ -52,6 +53,7 @@ use parse_merge_traces::parse_merge_traces;
 use parse_rename_spans::parse_rename_spans;
 use parse_report_ingest::{parse_ingest, parse_report};
 use parse_run::parse_run;
+use parse_sample::parse_sample;
 use parse_slice_trace::parse_slice_trace;
 use parse_stats::parse_stats;
 use parse_summary::parse_summary;
@@ -84,6 +86,7 @@ pub fn parse_cli_args(args: &[String]) -> Result<CliCommand, String> {
         "inspect" => parse_inspect(&args[2..]),
         "merge-traces" => parse_merge_traces(&args[2..]).map(CliCommand::MergeTraces),
         "rename-spans" => parse_rename_spans(&args[2..]).map(CliCommand::RenameSpans),
+        "sample" => parse_sample(&args[2..]).map(CliCommand::Sample),
         "report" => parse_report(&args[2..]),
         "ingest" => parse_ingest(&args[2..]),
         "run" => parse_run(&args[2..]),
