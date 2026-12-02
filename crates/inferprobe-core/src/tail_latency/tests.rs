@@ -44,3 +44,34 @@ fn test_tail_latency_percentiles_ranking_and_tie_break() {
         (3, "tie_a")
     );
 }
+
+#[test]
+fn test_tail_latency_rejections_and_formatting() {
+    let zero = vec![span("b", 0), span("a", 0)];
+    let zrep = tail_latency_by_name(&zero, 5).expect("zero durations valid");
+    assert_eq!(
+        (zrep.entries[0].name.as_str(), zrep.entries[0].p99_ms),
+        ("a", 0.0)
+    );
+    assert!(tail_latency_by_name(&[], 5).is_err());
+    assert!(tail_latency_by_name(&zero, 0).is_err());
+
+    let spans = vec![
+        span("op\"a\"", 1_500),
+        span("gemm", 1_000),
+        span("gemm", 3_000),
+    ];
+    let rep = tail_latency_by_name(&spans, 10).expect("formats report");
+    let json = rep.to_json();
+    assert!(json.contains("\"total_spans\":3,\"unique_span_names\":2,\"limit\":10"));
+    assert!(json.contains("\"rank\":1,\"name\":\"gemm\",\"count\":2,\"p50_ms\":2.000,\"p95_ms\":2.900,\"p99_ms\":2.980,\"max_ms\":3.000"));
+    assert!(json.contains("\"rank\":2,\"name\":\"op\\\"a\\\"\",\"count\":1,\"p50_ms\":1.500"));
+
+    let text = rep.to_text();
+    assert!(text.contains("inferprobe tail-latency (showing 2/2 span names, spans=3)"));
+    assert!(
+        text.contains("#1  p99=    2.980ms gemm [count=2, p50=2.000ms, p95=2.900ms, max=3.000ms]")
+    );
+    assert!(text
+        .contains("#2  p99=    1.500ms op\"a\" [count=1, p50=1.500ms, p95=1.500ms, max=1.500ms]"));
+}
