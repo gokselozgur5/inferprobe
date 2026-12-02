@@ -8,6 +8,7 @@ pub mod check_trace;
 pub mod compare;
 pub mod diff_traces;
 pub mod doctor;
+pub mod export_csv;
 pub mod filter_trace;
 pub mod flamegraph;
 pub mod gate;
@@ -32,6 +33,7 @@ pub use doctor::{
     collect_doctor_report, evaluate_doctor_checks, evaluate_gpu_check, CheckStatus, DoctorCheck,
     DoctorReport, GpuToolProbe,
 };
+pub use export_csv::spans_to_csv;
 pub use filter_trace::{
     filter_traces, format_filtered_spans_json, FilterPolicy, FilterTraceReport,
 };
