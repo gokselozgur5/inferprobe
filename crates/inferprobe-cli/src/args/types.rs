@@ -10,6 +10,7 @@ use super::parse_diff_traces::DiffTracesArgs;
 use super::parse_export_csv::ExportCsvArgs;
 use super::parse_filter_trace::FilterTraceArgs;
 use super::parse_flame_fold::FlameFoldArgs;
+use super::parse_gaps::GapsArgs;
 use super::parse_group_by::GroupByArgs;
 use super::parse_merge_traces::MergeTracesArgs;
 use super::parse_rename_spans::RenameSpansArgs;
@@ -44,6 +45,7 @@ pub enum CliCommand {
     ExportCsv(ExportCsvArgs),
     FilterTrace(FilterTraceArgs),
     FlameFold(FlameFoldArgs),
+    Gaps(GapsArgs),
     GroupBy(GroupByArgs),
     Inspect {
         file: String,
