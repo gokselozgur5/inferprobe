@@ -42,7 +42,7 @@ pub use filter_trace::{
 };
 pub use flamegraph::{escape_html, render_html_report};
 pub use gate::{evaluate_regression, RegressionPolicy, RegressionReport};
-pub use group_by::{GroupByReport, GroupSortBy, SpanGroupEntry};
+pub use group_by::{group_spans, GroupByReport, GroupSortBy, SpanGroupEntry};
 pub use histogram::{LatencyHistogram, LatencySummary};
 pub use hw::{collect_host_hardware, parse_nvidia_smi_csv, HardwareSnapshot};
 pub use merge_traces::{
