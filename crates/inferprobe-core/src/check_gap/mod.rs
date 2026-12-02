@@ -1,5 +1,7 @@
 //! Idle-stall threshold gating across merged execution trace intervals.
 
+mod format;
+
 use crate::idle_gaps::{find_idle_gaps, IdleGap};
 use crate::trace::Span;
 
