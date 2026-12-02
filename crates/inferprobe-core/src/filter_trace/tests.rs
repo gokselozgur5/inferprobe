@@ -52,3 +52,50 @@ fn test_filter_traces_preserves_order_metadata_and_bounds() {
     assert!((rep.total_duration_ms - 5.5).abs() < 1e-9);
     assert_eq!(rep.spans, vec![spans[1].clone(), spans[3].clone()]);
 }
+
+#[test]
+fn test_filter_traces_single_criteria_empty_and_formatters() {
+    let spans = sample_spans();
+    let zero_min = filter_traces(
+        &spans,
+        &FilterPolicy {
+            min_duration_ms: Some(0.0),
+            name_contains: None,
+        },
+    )
+    .unwrap();
+    assert_eq!(zero_min.matched_spans, 4);
+
+    let none_matched = filter_traces(
+        &[],
+        &FilterPolicy {
+            min_duration_ms: None,
+            name_contains: Some("missing".into()),
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        (none_matched.total_spans, none_matched.matched_spans),
+        (0, 0)
+    );
+    assert_eq!(format_filtered_spans_json(&none_matched.spans), "[]");
+
+    let by_name = filter_traces(
+        &spans,
+        &FilterPolicy {
+            min_duration_ms: None,
+            name_contains: Some("post".into()),
+        },
+    )
+    .unwrap();
+    let spans_json = format_filtered_spans_json(&by_name.spans);
+    let parsed = crate::ndjson::parse_trace_json_or_ndjson(&spans_json).unwrap();
+    assert_eq!(parsed.spans(), by_name.spans.as_slice());
+
+    let rep_json = by_name.to_json();
+    assert!(rep_json.contains("\"total_spans\":4,\"matched_spans\":1"));
+    assert!(rep_json.contains("\"min_duration_ms\":null,\"name_contains\":\"post\""));
+    assert!(by_name
+        .to_text()
+        .contains("matched=1/4, total_duration_ms=3.500"));
+}
