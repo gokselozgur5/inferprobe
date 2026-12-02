@@ -1958,3 +1958,65 @@ fn test_cli_slice_trace_out_json_text_and_help() {
     ));
     let _ = [trace, out].iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_slice_trace_one_sided_ndjson_chrome_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let f = [
+        "in.ndjson",
+        "chrome.json",
+        "empty.json",
+        "bad.json",
+        "out.json",
+    ]
+    .map(|n| tmp.join(format!("inferprobe_st_err_{n}")));
+    let payloads = [
+        "{\"name\":\"prep\",\"stage\":\"in\",\"start_us\":0,\"duration_us\":500}\n{\"name\":\"infer\",\"stage\":\"gpu\",\"start_us\":1200,\"duration_us\":2500}\n",
+        r#"{"traceEvents":[{"name":"alpha","cat":"c","ph":"X","ts":100,"dur":300},{"name":"beta","cat":"c","ph":"X","ts":800,"dur":400}]}"#,
+        r#"{"spans":[]}"#,
+        "{bad",
+    ];
+    for (p, s) in f.iter().zip(payloads) {
+        std::fs::write(p, s).unwrap();
+    }
+    let (nd, ch, out) = (
+        f[0].to_str().unwrap(),
+        f[1].to_str().unwrap(),
+        f[4].to_str().unwrap(),
+    );
+    let run = |a: &[&str]| Command::new(bin).args(a).output().unwrap();
+
+    let from_start = run(&["slice-trace", nd, "--start-us", "1000", "--out", out]);
+    assert!(from_start.status.success());
+    let from_text = String::from_utf8_lossy(&from_start.stdout);
+    assert!(
+        from_text.contains("matched=1/2, window=1000us..max")
+            && from_text.contains("Sliced trace saved to")
+    );
+
+    let to_end = run(&["slice-trace", ch, "--end-us", "100", "--json"]);
+    assert!(to_end.status.success());
+    assert!(String::from_utf8_lossy(&to_end.stdout).contains(
+        "\"matched_spans\":1,\"total_duration_ms\":0.300,\"start_us\":null,\"end_us\":100"
+    ));
+
+    let zero_match = run(&["slice-trace", nd, "--start-us", "9000", "--json"]);
+    assert!(zero_match.status.success());
+    assert!(String::from_utf8_lossy(&zero_match.stdout)
+        .contains("\"matched_spans\":0,\"total_duration_ms\":0.000"));
+
+    for bad in [
+        &["slice-trace"][..],
+        &["slice-trace", "missing_slice_48.json", "--start-us", "0"],
+        &["slice-trace", f[2].to_str().unwrap(), "--start-us", "0"],
+        &["slice-trace", f[3].to_str().unwrap(), "--end-us", "100"],
+        &["slice-trace", nd],
+        &["slice-trace", nd, "--start-us", "500", "--end-us", "100"],
+        &["slice-trace", nd, "--start-us", "-1"],
+        &["slice-trace", nd, "--start-us", "1", "--bogus"],
+    ] {
+        assert_eq!(run(bad).status.code(), Some(1));
+    }
+    let _ = f.iter().map(std::fs::remove_file).count();
+}
