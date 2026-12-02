@@ -33,3 +33,47 @@ pub fn parse_sample(args: &[String]) -> Result<SampleArgs, String> {
         json,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::args::{parse_cli_args, CliCommand};
+
+    fn s(items: &[&str]) -> Vec<String> {
+        items.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn test_parse_sample_valid_flags_and_dispatch() {
+        let min = parse_sample(&s(&["t.json", "--every", "2"])).unwrap();
+        assert_eq!(
+            min,
+            SampleArgs {
+                trace_file: "t.json".into(),
+                every: 2,
+                out_file: None,
+                json: false
+            }
+        );
+        let full = parse_cli_args(&s(&[
+            "inferprobe",
+            "sample",
+            "--json",
+            "--every",
+            "5",
+            "t.json",
+            "--out",
+            "s.json",
+        ]))
+        .unwrap();
+        assert_eq!(
+            full,
+            CliCommand::Sample(SampleArgs {
+                trace_file: "t.json".into(),
+                every: 5,
+                out_file: Some("s.json".into()),
+                json: true,
+            })
+        );
+    }
+}
