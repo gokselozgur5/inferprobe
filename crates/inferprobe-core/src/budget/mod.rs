@@ -1,6 +1,8 @@
 //! Single-report SLA budget policy and evaluation types.
 
 mod format;
+#[cfg(test)]
+mod tests;
 
 use crate::compare::BenchReportMetrics;
 
