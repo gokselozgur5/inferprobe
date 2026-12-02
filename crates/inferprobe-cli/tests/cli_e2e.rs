@@ -2685,3 +2685,46 @@ fn test_cli_sample_out_json_text_and_help() {
         .contains("inferprobe sample <trace.json> --every N [--out <path>] [--json]"));
     let _ = [trace, out].iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_sample_ndjson_chrome_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let f = ["in.ndjson", "ch.json", "em.json", "bad.json", "out.json"]
+        .map(|n| tmp.join(format!("inferprobe_sample_err_{n}")));
+    let payloads = [
+        "{\"name\":\"s0\",\"stage\":\"in\",\"start_us\":0,\"duration_us\":500}\n{\"name\":\"s1\",\"stage\":\"gpu\",\"start_us\":500,\"duration_us\":1500}\n{\"name\":\"s2\",\"stage\":\"out\",\"start_us\":2000,\"duration_us\":500}\n",
+        r#"{"traceEvents":[{"name":"a","cat":"c","ph":"X","ts":100,"dur":200},{"name":"b","cat":"c","ph":"X","ts":300,"dur":300}]}"#,
+        r#"{"spans":[]}"#,
+        "{bad",
+    ];
+    for (p, s) in f.iter().take(4).zip(payloads) {
+        std::fs::write(p, s).unwrap();
+    }
+    let p: Vec<_> = f.iter().map(|x| x.to_str().unwrap()).collect();
+    let run = |a: &[&str]| Command::new(bin).args(a).output().unwrap();
+
+    let nd = run(&["sample", p[0], "--every", "2", "--out", p[4]]);
+    assert!(nd.status.success());
+    let nd_out = String::from_utf8_lossy(&nd.stdout);
+    assert!(nd_out.contains("sampled=2/3, every=2") && nd_out.contains("Sampled trace saved to"));
+
+    let ch = run(&["sample", p[1], "--every", "2", "--json"]);
+    assert!(ch.status.success());
+    assert!(String::from_utf8_lossy(&ch.stdout)
+        .contains("\"total_spans\":2,\"sampled_spans\":1,\"every\":2"));
+
+    for bad in [
+        &["sample"][..],
+        &["sample", p[0]],
+        &["sample", "missing_sample_62.json", "--every", "2"],
+        &["sample", p[2], "--every", "2"],
+        &["sample", p[3], "--every", "2"],
+        &["sample", p[0], "--every", "0"],
+        &["sample", p[0], "--every", "-1"],
+        &["sample", p[0], "--every", "2", "--bogus"],
+    ] {
+        assert_eq!(run(bad).status.code(), Some(1));
+    }
+    let _ = f.iter().map(std::fs::remove_file).count();
+}
