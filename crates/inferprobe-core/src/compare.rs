@@ -228,3 +228,64 @@ fn parse_json_nonneg_f64(chars: &mut Peekable<Chars<'_>>) -> Result<f64, String>
     }
     Ok(val)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_bench_json_and_errors() {
+        let ok = r#"{"runs":5,"p50_ms":1.0,"p95_ms":2.0,"p99_ms":4.0,"rss_kb":512,"passed":true}"#;
+        let m = parse_bench_report(ok).expect("valid bench json");
+        assert_eq!(
+            (m.p50_ms, m.p95_ms, m.p99_ms, m.rss_kb),
+            (1.0, 2.0, 4.0, Some(512))
+        );
+        assert!(parse_bench_report(r#"{"p50_ms":1.0,"p99_ms":2.0}"#).is_err());
+        assert!(parse_bench_report(r#"{"p50_ms":-1.0,"p95_ms":1.0,"p99_ms":2.0}"#).is_err());
+        assert!(parse_bench_report("{not json").is_err());
+    }
+
+    #[test]
+    fn test_parse_summary_us_and_trace_fallback() {
+        let us = parse_bench_report(r#"{"mean_us":500,"p50_us":400,"p95_us":900,"p99_us":1000}"#)
+            .expect("summary us");
+        assert!((us.p50_ms - 0.4).abs() < 1e-6 && (us.p99_ms - 1.0).abs() < 1e-6);
+        let tr = parse_bench_report(
+            r#"{"spans":[{"name":"s","stage":"c","start_us":0,"duration_us":2000}]}"#,
+        )
+        .expect("trace fallback");
+        assert!((tr.p99_ms - 2.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn test_compare_reports_deltas_and_json() {
+        let base = BenchReportMetrics {
+            p50_ms: 10.0,
+            p95_ms: 20.0,
+            p99_ms: 40.0,
+            mean_ms: None,
+            rss_kb: None,
+        };
+        let pass = BenchReportMetrics {
+            p50_ms: 11.0,
+            p95_ms: 21.0,
+            p99_ms: 44.0,
+            mean_ms: None,
+            rss_kb: None,
+        };
+        let rep_ok = compare_reports(&base, &pass, &ComparePolicy::default());
+        assert!(rep_ok.passed && (rep_ok.p50_delta_pct - 10.0).abs() < 1e-6);
+        let fail = BenchReportMetrics {
+            p50_ms: 10.5,
+            p95_ms: 25.0,
+            p99_ms: 41.0,
+            mean_ms: None,
+            rss_kb: None,
+        };
+        let rep_fail = compare_reports(&base, &fail, &ComparePolicy::default());
+        assert!(!rep_fail.passed && rep_fail.violations.len() == 1);
+        let json = rep_fail.to_json();
+        assert!(json.contains("\"passed\":false") && json.contains("\"p95_delta_pct\":25.00"));
+    }
+}
