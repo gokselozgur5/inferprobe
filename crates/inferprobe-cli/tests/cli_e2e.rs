@@ -1509,3 +1509,47 @@ fn test_cli_summary_text_json_ndjson_and_help() {
     );
     let _ = [trace, ndjson].iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_summary_chrome_tie_break_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let chrome = tmp.join("inferprobe_summary_chrome.json");
+    let empty = tmp.join("inferprobe_summary_empty.json");
+    let bad = tmp.join("inferprobe_summary_bad.json");
+    std::fs::write(&chrome, r#"{"traceEvents":[{"name":"beta","cat":"c","ph":"X","ts":0,"dur":5000,"args":{"rss_kb":4096}},{"name":"alpha","cat":"c","ph":"X","ts":5000,"dur":5000,"args":{"rss_kb":16384}}]}"#).unwrap();
+    std::fs::write(&empty, r#"{"spans":[]}"#).unwrap();
+    std::fs::write(&bad, "{bad").unwrap();
+
+    let ch = chrome.to_str().unwrap();
+    let out = Command::new(bin)
+        .args(["summary", ch, "--json"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let json = String::from_utf8_lossy(&out.stdout);
+    assert!(json.contains("\"span_count\":2,\"unique_names\":2,\"total_duration_ms\":10.000"));
+    assert!(json.contains(
+        "\"peak_rss_kb\":16384,\"slowest_span_name\":\"alpha\",\"slowest_duration_ms\":5.000"
+    ));
+
+    for bad_args in [
+        &["summary"][..],
+        &["summary", "--json"],
+        &["summary", "missing_summary_38.json"],
+        &["summary", empty.to_str().unwrap()],
+        &["summary", bad.to_str().unwrap()],
+        &["summary", ch, "--json", "--json"],
+        &["summary", ch, "--bogus"],
+        &["summary", ch, "extra.json"],
+    ] {
+        assert_eq!(
+            Command::new(bin).args(bad_args).status().unwrap().code(),
+            Some(1)
+        );
+    }
+    let _ = [chrome, empty, bad]
+        .iter()
+        .map(std::fs::remove_file)
+        .count();
+}
