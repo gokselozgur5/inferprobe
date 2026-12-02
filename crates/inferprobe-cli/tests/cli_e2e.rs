@@ -994,3 +994,78 @@ fn test_cli_filter_trace_out_json_text_and_help() {
     ));
     let _ = [trace, out].iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_filter_trace_combined_filters_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let ndjson = tmp.join("inferprobe_filter_ndjson.ndjson");
+    let bad = tmp.join("inferprobe_filter_bad.json");
+    std::fs::write(
+        &ndjson,
+        concat!(
+            "{\"name\":\"prep\",\"stage\":\"in\",\"start_us\":0,\"duration_us\":3000,\"rss_kb\":1024}\n",
+            "{\"name\":\"infer_fast\",\"stage\":\"gpu\",\"start_us\":3000,\"duration_us\":800,\"rss_kb\":2048}\n",
+            "{\"name\":\"infer_slow\",\"stage\":\"gpu\",\"start_us\":3800,\"duration_us\":4200,\"rss_kb\":8192}\n",
+        ),
+    )
+    .unwrap();
+    std::fs::write(&bad, "{bad").unwrap();
+
+    let combined = Command::new(bin)
+        .args([
+            "filter-trace",
+            ndjson.to_str().unwrap(),
+            "--min-ms",
+            "2.0",
+            "--name-contains",
+            "infer",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(combined.status.success());
+    let json = String::from_utf8_lossy(&combined.stdout);
+    assert!(json.contains("\"total_spans\":3,\"matched_spans\":1,\"total_duration_ms\":4.200"));
+    assert!(json.contains("\"name\":\"infer_slow\""));
+
+    let empty_match = Command::new(bin)
+        .args([
+            "filter-trace",
+            ndjson.to_str().unwrap(),
+            "--min-ms",
+            "99.0",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(empty_match.status.success());
+    assert!(String::from_utf8_lossy(&empty_match.stdout)
+        .contains("\"matched_spans\":0,\"total_duration_ms\":0.000"));
+
+    for bad_args in [
+        &["filter-trace", "missing_28.json", "--min-ms", "1"][..],
+        &["filter-trace", bad.to_str().unwrap(), "--min-ms", "1"],
+        &["filter-trace", ndjson.to_str().unwrap()],
+        &[
+            "filter-trace",
+            ndjson.to_str().unwrap(),
+            "--name-contains",
+            "",
+        ],
+        &["filter-trace", ndjson.to_str().unwrap(), "--min-ms", "-1"],
+        &[
+            "filter-trace",
+            ndjson.to_str().unwrap(),
+            "--min-ms",
+            "1",
+            "--bogus",
+        ],
+    ] {
+        assert_eq!(
+            Command::new(bin).args(bad_args).status().unwrap().code(),
+            Some(1)
+        );
+    }
+    let _ = [ndjson, bad].iter().map(std::fs::remove_file).count();
+}
