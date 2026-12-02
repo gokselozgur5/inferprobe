@@ -46,3 +46,25 @@ fn test_check_monotonic_order_records_all_regressions() {
     );
     assert_eq!(rep.violations[1].name, "s4_skew");
 }
+
+#[test]
+fn test_check_order_report_json_and_text_formatting() {
+    let ok = check_monotonic_order(&[span("infer", 10), span("post", 20)]).unwrap();
+    assert_eq!(
+        ok.to_json(),
+        "{\"passed\":true,\"total_spans\":2,\"violation_count\":0,\"violations\":[]}"
+    );
+    assert!(ok.to_text().contains(
+        "inferprobe check-order (spans=2, violations=0)\nSTATUS: PASSED (0/2 spans out of order)"
+    ));
+
+    let fail = check_monotonic_order(&[span("first", 500), span("op\"\\skew", 300)]).unwrap();
+    let json = fail.to_json();
+    assert!(json.contains("\"passed\":false,\"total_spans\":2,\"violation_count\":1"));
+    assert!(json.contains(
+        "\"index\":1,\"name\":\"op\\\"\\\\skew\",\"start_us\":300,\"prev_start_us\":500"
+    ));
+    let text = fail.to_text();
+    assert!(text.contains("[FAIL] #1 op\"\\skew: start_us 300 < prev_start_us 500"));
+    assert!(text.contains("STATUS: FAILED (1/2 spans out of order)"));
+}
