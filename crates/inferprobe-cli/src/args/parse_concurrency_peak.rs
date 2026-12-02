@@ -36,3 +36,66 @@ pub fn parse_concurrency_peak(args: &[String]) -> Result<ConcurrencyPeakArgs, St
         json,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::args::{parse_cli_args, CliCommand};
+
+    fn s(items: &[&str]) -> Vec<String> {
+        items.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn test_parse_concurrency_peak_valid_flags_and_dispatch() {
+        let min = parse_concurrency_peak(&s(&["t.json"])).unwrap();
+        assert_eq!(
+            min,
+            ConcurrencyPeakArgs {
+                trace_file: "t.json".into(),
+                max_concurrent: None,
+                json: false
+            }
+        );
+
+        let full = parse_cli_args(&s(&[
+            "inferprobe",
+            "concurrency-peak",
+            "--json",
+            "--max-concurrent",
+            "4",
+            "t.json",
+        ]))
+        .unwrap();
+        assert_eq!(
+            full,
+            CliCommand::ConcurrencyPeak(ConcurrencyPeakArgs {
+                trace_file: "t.json".into(),
+                max_concurrent: Some(4),
+                json: true
+            })
+        );
+    }
+
+    #[test]
+    fn test_parse_concurrency_peak_rejects_invalid_inputs() {
+        for bad in [
+            &[][..],
+            &["--json"],
+            &["--max-concurrent", "4"],
+            &["t.json", "--max-concurrent"],
+            &["t.json", "--max-concurrent", "0"],
+            &["t.json", "--max-concurrent", "abc"],
+            &["t.json", "--max-concurrent", "-1"],
+            &["t.json", "--max-concurrent", "1", "--max-concurrent", "2"],
+            &["t.json", "--json", "--json"],
+            &["t.json", "--bogus"],
+            &["a.json", "b.json"],
+        ] {
+            assert!(
+                parse_concurrency_peak(&s(bad)).is_err(),
+                "expected err for {bad:?}"
+            );
+        }
+    }
+}
