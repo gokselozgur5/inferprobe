@@ -209,3 +209,82 @@ fn missing_procfs_paths() -> Vec<&'static str> {
         Vec::new()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn hw(platform: &str, cpu: &str) -> HardwareSnapshot {
+        HardwareSnapshot::new(platform, cpu, None, None, None, None, None, None)
+    }
+
+    fn sys(cores: usize, mem_total_mb: u64) -> SystemTelemetry {
+        SystemTelemetry {
+            cpu_cores: cores,
+            cpu_util_pct: 12.5,
+            load_avg_1m: 0.75,
+            mem_used_mb: 512,
+            mem_total_mb,
+        }
+    }
+
+    #[test]
+    fn test_doctor_gpu_and_platform_variants() {
+        let nv = evaluate_doctor_checks(
+            &hw("linux-x86_64", "EPYC"),
+            &sys(8, 16384),
+            &GpuToolProbe::NvidiaActive("RTX 4090".into()),
+            &[],
+        );
+        assert!(nv.passed && nv.checks.iter().all(|c| c.status == CheckStatus::Pass));
+        let mac = evaluate_doctor_checks(
+            &hw("macos-aarch64", "Apple M3"),
+            &sys(8, 16384),
+            &GpuToolProbe::Unavailable,
+            &[],
+        );
+        assert!(
+            mac.passed
+                && mac.checks[3].status == CheckStatus::Warn
+                && mac.checks[3].detail.contains("Apple Silicon")
+        );
+        let cpu = evaluate_doctor_checks(
+            &hw("linux-x86_64", "Xeon"),
+            &sys(4, 4096),
+            &GpuToolProbe::Unavailable,
+            &[],
+        );
+        assert!(
+            cpu.passed
+                && cpu.checks[3].status == CheckStatus::Warn
+                && cpu.checks[3].detail.contains("CPU fallback")
+        );
+    }
+
+    #[test]
+    fn test_doctor_failures_and_json_serialization() {
+        let rep = evaluate_doctor_checks(
+            &hw("linux-\"edge\"", ""),
+            &sys(0, 0),
+            &GpuToolProbe::NvidiaNoGpu,
+            &["/proc/stat"],
+        );
+        assert!(!rep.passed && rep.checks[0].status == CheckStatus::Fail);
+        assert_eq!(rep.checks[1].status, CheckStatus::Fail);
+        assert_eq!(rep.checks[2].status, CheckStatus::Fail);
+        assert_eq!(rep.checks[3].status, CheckStatus::Warn);
+        let j = rep.to_json();
+        assert!(
+            j.contains(r#""platform":"linux-\"edge\"""#)
+                && j.contains(r#""passed":false"#)
+                && j.contains(r#""status":"fail""#)
+        );
+    }
+
+    #[test]
+    fn test_collect_doctor_report_live_host() {
+        let rep = collect_doctor_report();
+        let names: Vec<&str> = rep.checks.iter().map(|c| c.name.as_str()).collect();
+        assert!(rep.passed && names == ["host_hardware", "memory", "sys_telemetry", "gpu_tools"]);
+    }
+}
