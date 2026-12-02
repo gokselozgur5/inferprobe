@@ -57,4 +57,27 @@ mod tests {
             })
         );
     }
+
+    #[test]
+    fn test_parse_check_total_rejects_invalid_inputs() {
+        for bad in [
+            &[][..],
+            &["t.json"],
+            &["--max-total-ms", "1.0"],
+            &["t.json", "--max-total-ms"],
+            &["t.json", "--max-total-ms", "-0.1"],
+            &["t.json", "--max-total-ms", "NaN"],
+            &["t.json", "--max-total-ms", "inf"],
+            &["t.json", "--max-total-ms", "abc"],
+            &["t.json", "--max-total-ms", "1", "--max-total-ms", "2"],
+            &["t.json", "--max-total-ms", "1", "--json", "--json"],
+            &["t.json", "--max-total-ms", "1", "--bogus"],
+            &["a.json", "b.json", "--max-total-ms", "1"],
+        ] {
+            assert!(
+                parse_check_total(&s(bad)).is_err(),
+                "expected err for {bad:?}"
+            );
+        }
+    }
 }
