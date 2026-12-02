@@ -3,6 +3,7 @@
 pub mod parse_budget;
 pub mod parse_cardinality;
 pub mod parse_check_diff;
+pub mod parse_check_gap;
 pub mod parse_check_memory;
 pub mod parse_check_names;
 pub mod parse_check_order;
@@ -39,6 +40,7 @@ pub use types::CliCommand;
 use parse_budget::parse_budget;
 use parse_cardinality::parse_cardinality;
 use parse_check_diff::parse_check_diff;
+use parse_check_gap::parse_check_gap;
 use parse_check_memory::parse_check_memory;
 use parse_check_names::parse_check_names;
 use parse_check_order::parse_check_order;
@@ -78,6 +80,7 @@ pub fn parse_cli_args(args: &[String]) -> Result<CliCommand, String> {
         "budget" => parse_budget(&args[2..]).map(CliCommand::Budget),
         "cardinality" => parse_cardinality(&args[2..]).map(CliCommand::Cardinality),
         "check-diff" => parse_check_diff(&args[2..]).map(CliCommand::CheckDiff),
+        "check-gap" => parse_check_gap(&args[2..]).map(CliCommand::CheckGap),
         "check-memory" => parse_check_memory(&args[2..]).map(CliCommand::CheckMemory),
         "check-names" => parse_check_names(&args[2..]).map(CliCommand::CheckNames),
         "check-order" => parse_check_order(&args[2..]).map(CliCommand::CheckOrder),
