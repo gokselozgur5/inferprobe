@@ -1,5 +1,7 @@
 //! Wall-clock span, total execution time, and concurrency factor analysis.
 
+mod format;
+
 use crate::trace::Span;
 
 /// Aggregated timeline and concurrency metrics across an execution trace.
