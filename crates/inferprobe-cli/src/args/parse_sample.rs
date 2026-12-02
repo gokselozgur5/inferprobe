@@ -1,0 +1,35 @@
+//! CLI argument parser for sample subcommand.
+
+/// Parsed arguments for `inferprobe sample`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SampleArgs {
+    pub trace_file: String,
+    pub every: usize,
+    pub out_file: Option<String>,
+    pub json: bool,
+}
+
+/// Parses `inferprobe sample <trace.json> --every N [--out <path>] [--json]`.
+pub fn parse_sample(args: &[String]) -> Result<SampleArgs, String> {
+    let (mut trace_file, mut every, mut out_file, mut json, mut i) = (None, None, None, false, 0);
+    while i < args.len() {
+        match args[i].as_str() {
+            "--every" if every.is_some() => return Err("duplicate flag '--every'".into()),
+            "--every" => every = Some(super::parse_pos_usize(args, &mut i, "--every")?),
+            "--out" => super::parse_out_flag(&mut out_file, args, &mut i)?,
+            "--json" if json => return Err("duplicate flag '--json'".into()),
+            "--json" => (json, i) = (true, i + 1),
+            other if other.starts_with('-') => {
+                return Err(format!("unknown sample flag '{other}'"))
+            }
+            p if trace_file.is_some() => return Err(format!("unexpected sample argument '{p}'")),
+            p => (trace_file, i) = (Some(p.to_string()), i + 1),
+        }
+    }
+    Ok(SampleArgs {
+        trace_file: trace_file.ok_or("sample requires <trace.json>")?,
+        every: every.ok_or("sample requires --every <N>")?,
+        out_file,
+        json,
+    })
+}
