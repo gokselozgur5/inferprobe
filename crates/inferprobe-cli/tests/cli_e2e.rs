@@ -3248,3 +3248,62 @@ fn test_cli_check_count_pass_fail_json_text_and_help() {
         .contains("inferprobe check-count <trace.json> [--min N] [--max M] [--json]"));
     let _ = std::fs::remove_file(trace);
 }
+
+#[test]
+fn test_cli_check_count_ndjson_and_chrome() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let (ndjson, chrome) = (
+        tmp.join("inferprobe_check_count_in.ndjson"),
+        tmp.join("inferprobe_check_count_ch.json"),
+    );
+    std::fs::write(&ndjson, "{\"name\":\"prep\",\"stage\":\"in\",\"start_us\":0,\"duration_us\":500}\n{\"name\":\"gpu\",\"stage\":\"m\",\"start_us\":500,\"duration_us\":1500}\n").unwrap();
+    std::fs::write(&chrome, r#"{"traceEvents":[{"name":"a","cat":"c","ph":"X","ts":0,"dur":100},{"name":"b","cat":"c","ph":"X","ts":100,"dur":100}]}"#).unwrap();
+
+    let nd = Command::new(bin)
+        .args([
+            "check-count",
+            ndjson.to_str().unwrap(),
+            "--min",
+            "2",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(nd.status.success());
+    assert_eq!(
+        String::from_utf8_lossy(&nd.stdout).trim(),
+        r#"{"passed":true,"span_count":2,"min_count":2,"max_count":null}"#
+    );
+
+    let ch_fail = Command::new(bin)
+        .args([
+            "check-count",
+            chrome.to_str().unwrap(),
+            "--max",
+            "1",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(ch_fail.status.code(), Some(1));
+    assert_eq!(
+        String::from_utf8_lossy(&ch_fail.stdout).trim(),
+        r#"{"passed":false,"span_count":2,"min_count":null,"max_count":1}"#
+    );
+
+    let ch_exact = Command::new(bin)
+        .args([
+            "check-count",
+            chrome.to_str().unwrap(),
+            "--min",
+            "2",
+            "--max",
+            "2",
+        ])
+        .output()
+        .unwrap();
+    assert!(ch_exact.status.success());
+
+    let _ = [ndjson, chrome].iter().map(std::fs::remove_file).count();
+}
