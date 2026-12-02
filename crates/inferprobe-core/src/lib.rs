@@ -19,6 +19,7 @@ pub mod gate;
 pub mod group_by;
 pub mod histogram;
 pub mod hw;
+pub mod idle_gaps;
 pub mod merge_traces;
 pub mod ndjson;
 pub mod rename_spans;
@@ -57,6 +58,7 @@ pub use gate::{evaluate_regression, RegressionPolicy, RegressionReport};
 pub use group_by::{group_spans, GroupByReport, GroupSortBy, SpanGroupEntry};
 pub use histogram::{LatencyHistogram, LatencySummary};
 pub use hw::{collect_host_hardware, parse_nvidia_smi_csv, HardwareSnapshot};
+pub use idle_gaps::{find_idle_gaps, IdleGap, IdleGapsReport};
 pub use merge_traces::{
     format_merged_spans_json, merge_traces, summarize_merged_traces, MergeTraceReport,
 };
