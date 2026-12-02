@@ -56,4 +56,22 @@ mod tests {
             })
         );
     }
+
+    #[test]
+    fn test_parse_sort_trace_rejects_invalid_inputs() {
+        for bad in [
+            &[][..],
+            &["--json"],
+            &["--out", "s.json"],
+            &["t.json", "--out"],
+            &["t.json", "--out", ""],
+            &["t.json", "--out", "--json"],
+            &["t.json", "--out", "a", "--out", "b"],
+            &["t.json", "--json", "--json"],
+            &["t.json", "--bogus"],
+            &["a.json", "b.json"],
+        ] {
+            assert!(parse_sort_trace(&s(bad)).is_err(), "expected err: {bad:?}");
+        }
+    }
 }
