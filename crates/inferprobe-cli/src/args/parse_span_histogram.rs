@@ -15,8 +15,7 @@ pub fn parse_span_histogram(args: &[String]) -> Result<SpanHistogramArgs, String
     while i < args.len() {
         match args[i].as_str() {
             "--name" => super::parse_text_flag(&mut name, args, &mut i, "--name", false)?,
-            "--bins" if bins.is_some() => return Err("duplicate flag '--bins'".into()),
-            "--bins" => bins = Some(super::parse_pos_usize(args, &mut i, "--bins")?),
+            "--bins" => super::set_pos_usize(&mut bins, args, &mut i, "--bins")?,
             "--json" if json => return Err("duplicate flag '--json'".into()),
             "--json" => (json, i) = (true, i + 1),
             other if other.starts_with('-') => {

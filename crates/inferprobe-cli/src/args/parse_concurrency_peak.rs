@@ -13,11 +13,8 @@ pub fn parse_concurrency_peak(args: &[String]) -> Result<ConcurrencyPeakArgs, St
     let (mut trace_file, mut max_concurrent, mut json, mut i) = (None, None, false, 0);
     while i < args.len() {
         match args[i].as_str() {
-            "--max-concurrent" if max_concurrent.is_some() => {
-                return Err("duplicate flag '--max-concurrent'".into());
-            }
             "--max-concurrent" => {
-                max_concurrent = Some(super::parse_pos_usize(args, &mut i, "--max-concurrent")?);
+                super::set_pos_usize(&mut max_concurrent, args, &mut i, "--max-concurrent")?
             }
             "--json" if json => return Err("duplicate flag '--json'".into()),
             "--json" => (json, i) = (true, i + 1),
