@@ -3,6 +3,7 @@ mod cmd_bench;
 mod cmd_budget;
 mod cmd_cardinality;
 mod cmd_check_diff;
+mod cmd_check_gap;
 mod cmd_check_memory;
 mod cmd_check_names;
 mod cmd_check_order;
@@ -46,6 +47,7 @@ use cmd_bench::exec_bench_cmd;
 use cmd_budget::exec_budget;
 use cmd_cardinality::exec_cardinality;
 use cmd_check_diff::exec_check_diff;
+use cmd_check_gap::exec_check_gap;
 use cmd_check_memory::exec_check_memory;
 use cmd_check_names::exec_check_names;
 use cmd_check_order::exec_check_order;
@@ -102,6 +104,7 @@ fn main() {
         Ok(CliCommand::Budget(opts)) => exec_budget(&opts),
         Ok(CliCommand::Cardinality(opts)) => exec_cardinality(&opts),
         Ok(CliCommand::CheckDiff(opts)) => exec_check_diff(&opts),
+        Ok(CliCommand::CheckGap(opts)) => exec_check_gap(&opts),
         Ok(CliCommand::CheckMemory(opts)) => exec_check_memory(&opts),
         Ok(CliCommand::CheckNames(opts)) => exec_check_names(&opts),
         Ok(CliCommand::CheckOrder(opts)) => exec_check_order(&opts),
@@ -179,6 +182,7 @@ fn print_usage() {
     println!(
         "  inferprobe check-diff <baseline.json> <candidate.json> [--max-regression-pct P] [--json]"
     );
+    println!("  inferprobe check-gap <trace.json> --max-gap-ms X [--json]");
     println!(
         "  inferprobe check-memory <trace.json> [--max-rss-mb M] [--max-growth-mb G] [--json]"
     );
