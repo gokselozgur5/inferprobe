@@ -81,4 +81,32 @@ mod tests {
             })
         );
     }
+
+    #[test]
+    fn test_parse_cardinality_rejects_invalid_inputs() {
+        for bad in [
+            &[][..],
+            &["--json"],
+            &["--max-unique", "5"],
+            &["--limit", "3"],
+            &["t.json", "--max-unique"],
+            &["t.json", "--max-unique", "0"],
+            &["t.json", "--max-unique", "-1"],
+            &["t.json", "--max-unique", "abc"],
+            &["t.json", "--limit"],
+            &["t.json", "--limit", "0"],
+            &["t.json", "--limit", "-2"],
+            &["t.json", "--limit", "abc"],
+            &["t.json", "--max-unique", "1", "--max-unique", "2"],
+            &["t.json", "--limit", "1", "--limit", "2"],
+            &["t.json", "--json", "--json"],
+            &["t.json", "--bogus"],
+            &["a.json", "b.json"],
+        ] {
+            assert!(
+                parse_cardinality(&s(bad)).is_err(),
+                "expected err for {bad:?}"
+            );
+        }
+    }
 }
