@@ -1,5 +1,7 @@
 //! Per-span-name tail latency percentile breakdown for execution traces.
 
+mod format;
+
 use std::collections::BTreeMap;
 
 use crate::histogram::percentile;
