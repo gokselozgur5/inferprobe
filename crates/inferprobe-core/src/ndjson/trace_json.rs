@@ -3,10 +3,15 @@
 use crate::ndjson::parse_span_line;
 use crate::trace::TraceSession;
 
-/// Parses a trace JSON string (`{"spans":[...]}` or `{"traceEvents":[...]}`) or NDJSON spans into a `TraceSession`.
+/// Parses a trace JSON string (`{"spans":[...]}`, `{"traceEvents":[...]}`, or `[...]`) or NDJSON spans into a `TraceSession`.
 pub fn parse_trace_json_or_ndjson(content: &str) -> Result<TraceSession, String> {
     let trimmed = content.trim();
     if is_spans_json(trimmed) || is_trace_events_json(trimmed) {
+        parse_trace_json_object(trimmed)
+    } else if trimmed.starts_with('[') {
+        if !trimmed.ends_with(']') {
+            return Err("invalid JSON span array: expected trailing ']'".into());
+        }
         parse_trace_json_object(trimmed)
     } else {
         crate::ndjson::parse_ndjson_spans(trimmed)
@@ -80,6 +85,10 @@ fn parse_trace_json_object(json: &str) -> Result<TraceSession, String> {
                 b as char
             ));
         }
+    }
+
+    if in_quote || depth != 0 {
+        return Err("unterminated span object in spans array".into());
     }
 
     Ok(session)
