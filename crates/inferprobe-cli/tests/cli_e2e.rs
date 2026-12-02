@@ -470,3 +470,53 @@ fn test_cli_top_text_json_ndjson_and_help() {
         .contains("inferprobe top <trace.json> [--limit N] [--json]"));
     let _ = [trace, ndjson].iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_top_tie_break_chrome_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let chrome = tmp.join("inferprobe_top_chrome.json");
+    let empty = tmp.join("inferprobe_top_empty.json");
+    let bad = tmp.join("inferprobe_top_bad.json");
+    std::fs::write(
+        &chrome,
+        r#"{"traceEvents":[{"name":"beta","cat":"c","ph":"X","ts":0,"dur":2000},{"name":"alpha","cat":"c","ph":"X","ts":2000,"dur":2000},{"name":"alpha","cat":"c","ph":"X","ts":4000,"dur":2000}]}"#,
+    )
+    .unwrap();
+    std::fs::write(&empty, r#"{"spans":[]}"#).unwrap();
+    std::fs::write(&bad, "{bad").unwrap();
+
+    let out = Command::new(bin)
+        .args(["top", chrome.to_str().unwrap(), "--json"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let json = String::from_utf8_lossy(&out.stdout);
+    let pos_a1 = json
+        .find("\"rank\":1,\"index\":1,\"name\":\"alpha\"")
+        .unwrap();
+    let pos_a2 = json
+        .find("\"rank\":2,\"index\":2,\"name\":\"alpha\"")
+        .unwrap();
+    let pos_b = json
+        .find("\"rank\":3,\"index\":0,\"name\":\"beta\"")
+        .unwrap();
+    assert!(pos_a1 < pos_a2 && pos_a2 < pos_b);
+
+    for bad_args in [
+        &["top", "missing_top_20.json"][..],
+        &["top", empty.to_str().unwrap()],
+        &["top", bad.to_str().unwrap()],
+        &["top", chrome.to_str().unwrap(), "--limit", "0"],
+        &["top", chrome.to_str().unwrap(), "--bogus"],
+    ] {
+        assert_eq!(
+            Command::new(bin).args(bad_args).status().unwrap().code(),
+            Some(1)
+        );
+    }
+    let _ = [chrome, empty, bad]
+        .iter()
+        .map(std::fs::remove_file)
+        .count();
+}
