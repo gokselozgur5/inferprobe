@@ -1,7 +1,9 @@
 //! Latency distribution statistics, percentile summary, and ASCII histogram.
 
+mod buckets;
 mod format;
 
+pub use buckets::build_histogram_buckets;
 pub use format::format_ascii_histogram;
 
 /// Single latency histogram bucket over `[lower_ms, upper_ms]` or `[lower_ms, upper_ms)`.
