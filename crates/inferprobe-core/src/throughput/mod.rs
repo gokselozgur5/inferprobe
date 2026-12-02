@@ -1,5 +1,7 @@
 //! Trace throughput (`ops/sec`) analysis and minimum floor gating.
 
+mod format;
+
 use crate::trace::Span;
 
 /// Aggregated trace throughput metrics and optional minimum floor gate result.
