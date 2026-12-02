@@ -1,5 +1,7 @@
 //! JSON and human-readable text formatters for group-by reports.
 
+use std::fmt::Write;
+
 use super::{GroupByReport, SpanGroupEntry};
 use crate::trace::escape_json;
 
@@ -32,5 +34,25 @@ impl GroupByReport {
             self.total_duration_ms,
             items.join(","),
         )
+    }
+
+    /// Formats the grouped span report as human-readable text.
+    pub fn to_text(&self) -> String {
+        let mut out = format!(
+            "inferprobe group-by (showing {}/{} span names, spans={}, sort_by={}, total={:.3}ms)\n",
+            self.entries.len(),
+            self.unique_span_names,
+            self.total_spans,
+            self.sort_by.as_str(),
+            self.total_duration_ms,
+        );
+        for e in &self.entries {
+            let _ = writeln!(
+                out,
+                "#{:<2} {:>9.3}ms ({:>5.1}%) {} [count={}, avg={:.3}ms, max={:.3}ms]",
+                e.rank, e.total_ms, e.share_pct, e.name, e.count, e.avg_ms, e.max_ms,
+            );
+        }
+        out
     }
 }
