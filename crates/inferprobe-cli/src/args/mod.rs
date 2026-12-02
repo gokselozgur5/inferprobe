@@ -179,3 +179,33 @@ pub(crate) fn parse_limit(args: &[String], i: &mut usize) -> Result<usize, Strin
     *i += 2;
     Ok(val)
 }
+
+pub(crate) fn parse_trace_limit_args(
+    args: &[String],
+    cmd: &str,
+) -> Result<(String, usize, bool), String> {
+    let (mut trace_file, mut limit, mut json, mut i) = (None, None, false, 0);
+    while i < args.len() {
+        match args[i].as_str() {
+            "--limit" if limit.is_some() => return Err("duplicate flag '--limit'".into()),
+            "--limit" => limit = Some(parse_limit(args, &mut i)?),
+            "--json" if json => return Err("duplicate flag '--json'".into()),
+            "--json" => {
+                json = true;
+                i += 1;
+            }
+            other if other.starts_with('-') => {
+                return Err(format!("unknown {cmd} flag '{other}'"));
+            }
+            path if trace_file.is_some() => {
+                return Err(format!("unexpected {cmd} argument '{path}'"));
+            }
+            path => {
+                trace_file = Some(path.to_string());
+                i += 1;
+            }
+        }
+    }
+    let trace_file = trace_file.ok_or_else(|| format!("{cmd} requires <trace.json>"))?;
+    Ok((trace_file, limit.unwrap_or(10), json))
+}

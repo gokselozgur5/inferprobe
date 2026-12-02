@@ -10,30 +10,10 @@ pub struct TopArgs {
 
 /// Parses `inferprobe top <trace.json> [--limit N] [--json]`.
 pub fn parse_top(args: &[String]) -> Result<TopArgs, String> {
-    let (mut trace_file, mut limit, mut json, mut i) = (None, None, false, 0);
-    while i < args.len() {
-        match args[i].as_str() {
-            "--limit" if limit.is_some() => return Err("duplicate flag '--limit'".into()),
-            "--limit" => limit = Some(super::parse_limit(args, &mut i)?),
-            "--json" if json => return Err("duplicate flag '--json'".into()),
-            "--json" => {
-                json = true;
-                i += 1;
-            }
-            other if other.starts_with('-') => return Err(format!("unknown top flag '{other}'")),
-            path if trace_file.is_some() => {
-                return Err(format!("unexpected top argument '{path}'"))
-            }
-            path => {
-                trace_file = Some(path.to_string());
-                i += 1;
-            }
-        }
-    }
-    let trace_file = trace_file.ok_or("top requires <trace.json>")?;
+    let (trace_file, limit, json) = super::parse_trace_limit_args(args, "top")?;
     Ok(TopArgs {
         trace_file,
-        limit: limit.unwrap_or(10),
+        limit,
         json,
     })
 }
