@@ -1,5 +1,7 @@
 //! Deterministic idle-gap detection between merged execution trace intervals.
 
+mod format;
+
 use crate::trace::Span;
 
 /// Detected idle period between consecutive merged active span intervals.
