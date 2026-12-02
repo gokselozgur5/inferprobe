@@ -5,6 +5,7 @@ pub mod parse_check_diff;
 pub mod parse_check_memory;
 pub mod parse_check_trace;
 pub mod parse_compare;
+pub mod parse_concurrency_peak;
 pub mod parse_diff_traces;
 pub mod parse_doctor;
 pub mod parse_export_csv;
@@ -32,6 +33,7 @@ use parse_check_diff::parse_check_diff;
 use parse_check_memory::parse_check_memory;
 use parse_check_trace::parse_check_trace;
 use parse_compare::parse_compare;
+use parse_concurrency_peak::parse_concurrency_peak;
 use parse_diff_traces::parse_diff_traces;
 use parse_doctor::parse_doctor;
 use parse_export_csv::parse_export_csv;
@@ -62,6 +64,7 @@ pub fn parse_cli_args(args: &[String]) -> Result<CliCommand, String> {
         "check-memory" => parse_check_memory(&args[2..]).map(CliCommand::CheckMemory),
         "check-trace" => parse_check_trace(&args[2..]).map(CliCommand::CheckTrace),
         "compare" => parse_compare(&args[2..]).map(CliCommand::Compare),
+        "concurrency-peak" => parse_concurrency_peak(&args[2..]).map(CliCommand::ConcurrencyPeak),
         "diff-traces" => parse_diff_traces(&args[2..]).map(CliCommand::DiffTraces),
         "export-csv" => parse_export_csv(&args[2..]).map(CliCommand::ExportCsv),
         "filter-trace" => parse_filter_trace(&args[2..]).map(CliCommand::FilterTrace),

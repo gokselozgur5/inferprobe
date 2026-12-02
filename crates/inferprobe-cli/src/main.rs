@@ -5,6 +5,7 @@ mod cmd_check_diff;
 mod cmd_check_memory;
 mod cmd_check_trace;
 mod cmd_compare;
+mod cmd_concurrency_peak;
 mod cmd_diff_traces;
 mod cmd_doctor;
 mod cmd_export_csv;
@@ -39,6 +40,7 @@ use cmd_check_diff::exec_check_diff;
 use cmd_check_memory::exec_check_memory;
 use cmd_check_trace::exec_check_trace;
 use cmd_compare::{exec_compare_with_policy, parse_key};
+use cmd_concurrency_peak::exec_concurrency_peak;
 use cmd_diff_traces::exec_diff_traces;
 use cmd_doctor::exec_doctor;
 use cmd_export_csv::exec_export_csv;
@@ -93,6 +95,7 @@ fn main() {
                 opts.json,
             );
         }
+        Ok(CliCommand::ConcurrencyPeak(opts)) => exec_concurrency_peak(&opts),
         Ok(CliCommand::DiffTraces(opts)) => exec_diff_traces(&opts),
         Ok(CliCommand::ExportCsv(opts)) => exec_export_csv(&opts),
         Ok(CliCommand::FilterTrace(opts)) => exec_filter_trace(&opts),
@@ -158,6 +161,7 @@ fn print_usage() {
     println!(
         "  inferprobe compare <baseline.json> <candidate.json> [--max-regression-pct P] [--json]"
     );
+    println!("  inferprobe concurrency-peak <trace.json> [--max-concurrent N] [--json]");
     println!("  inferprobe diff-traces <baseline.json> <candidate.json> [--limit N] [--json]");
     println!("  inferprobe export-csv <trace.json> [--out <path.csv>]");
     println!(

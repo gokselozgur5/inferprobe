@@ -5,6 +5,7 @@ use super::parse_check_diff::CheckDiffArgs;
 use super::parse_check_memory::CheckMemoryArgs;
 use super::parse_check_trace::CheckTraceArgs;
 use super::parse_compare::CompareArgs;
+use super::parse_concurrency_peak::ConcurrencyPeakArgs;
 use super::parse_diff_traces::DiffTracesArgs;
 use super::parse_export_csv::ExportCsvArgs;
 use super::parse_filter_trace::FilterTraceArgs;
@@ -38,6 +39,7 @@ pub enum CliCommand {
     CheckMemory(CheckMemoryArgs),
     CheckTrace(CheckTraceArgs),
     Compare(CompareArgs),
+    ConcurrencyPeak(ConcurrencyPeakArgs),
     DiffTraces(DiffTracesArgs),
     ExportCsv(ExportCsvArgs),
     FilterTrace(FilterTraceArgs),
