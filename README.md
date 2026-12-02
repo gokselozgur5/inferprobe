@@ -9,7 +9,7 @@ Deterministic Edge AI, GPU & Pipeline Profiler with Latency Percentiles, Memory 
 - **Structured Tracing**: Pipeline stage spans with Chrome Trace Event format export (`chrome://tracing` or Perfetto).
 - **CI Regression Gate**: Automated pass/fail policy evaluation comparing baseline and current run metrics.
 - **Wave 2 Telemetry & Reporting**: Zero-dep NDJSON span ingestion, HTML/SVG flamegraphs & latency dashboards, host/GPU telemetry, and subprocess benchmarking.
-- **CLI Suite**: Easy-to-use subcommands: `bench`, `cardinality`, `compare`, `concurrency-peak`, `diff-traces`, `export-csv`, `filter-trace`, `flame-fold`, `gaps`, `group-by`, `merge-traces`, `rename-spans`, `slice-trace`, `budget`, `check-diff`, `check-memory`, `check-names`, `check-trace`, `inspect`, `report`, `ingest`, `run`, `hw`, `doctor`, `stats`, `summary`, `tail-latency`, `throughput`, `timeline`, `top`, `validate`, and `hud`.
+- **CLI Suite**: Easy-to-use subcommands: `bench`, `cardinality`, `compare`, `concurrency-peak`, `diff-traces`, `export-csv`, `filter-trace`, `flame-fold`, `gaps`, `group-by`, `merge-traces`, `rename-spans`, `sample`, `slice-trace`, `budget`, `check-diff`, `check-memory`, `check-names`, `check-trace`, `inspect`, `report`, `ingest`, `run`, `hw`, `doctor`, `stats`, `summary`, `tail-latency`, `throughput`, `timeline`, `top`, `validate`, and `hud`.
 
 ## Workspace Crates
 
@@ -69,6 +69,9 @@ cargo run -p inferprobe-cli -- merge-traces trace1.json trace2.ndjson --out merg
 
 # Rewrite matching span name prefixes across a trace or NDJSON file
 cargo run -p inferprobe-cli -- rename-spans trace.json --from v1_ --to v2_ --out renamed.json --json
+
+# Deterministically downsample a trace or NDJSON file by keeping every Nth span
+cargo run -p inferprobe-cli -- sample trace.json --every 5 --out sampled.json --json
 
 # Export trace spans as RFC 4180 CSV to stdout or a file
 cargo run -p inferprobe-cli -- export-csv trace.json --out trace.csv
