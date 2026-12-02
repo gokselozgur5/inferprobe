@@ -49,3 +49,64 @@ pub fn parse_check_trace(args: &[String]) -> Result<CheckTraceArgs, String> {
         json,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::args::{parse_cli_args, CliCommand};
+
+    fn s(items: &[&str]) -> Vec<String> {
+        items.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn test_parse_check_trace_valid_flags_and_dispatch() {
+        let one = parse_check_trace(&s(&["t.json", "--max-span-ms", "5.5"])).unwrap();
+        assert_eq!(one.max_span_ms, Some(5.5));
+        assert!(one.max_rss_mb.is_none() && !one.json);
+
+        let full = parse_cli_args(&s(&[
+            "inferprobe",
+            "check-trace",
+            "--json",
+            "--max-rss-mb",
+            "32",
+            "t.json",
+            "--max-span-ms",
+            "4.0",
+        ]))
+        .unwrap();
+        assert_eq!(
+            full,
+            CliCommand::CheckTrace(CheckTraceArgs {
+                trace_file: "t.json".into(),
+                max_span_ms: Some(4.0),
+                max_rss_mb: Some(32.0),
+                json: true,
+            })
+        );
+    }
+
+    #[test]
+    fn test_parse_check_trace_rejects_invalid_inputs() {
+        for bad in [
+            &[][..],
+            &["t.json"],
+            &["t.json", "--json"],
+            &["--max-span-ms", "5"],
+            &["t.json", "--max-span-ms"],
+            &["t.json", "--max-rss-mb", "-1"],
+            &["t.json", "--max-span-ms", "NaN"],
+            &["t.json", "--max-span-ms", "1", "--max-span-ms", "2"],
+            &["t.json", "--max-rss-mb", "1", "--max-rss-mb", "2"],
+            &["t.json", "--max-span-ms", "1", "--json", "--json"],
+            &["t.json", "--max-span-ms", "1", "--bogus"],
+            &["a.json", "b.json", "--max-span-ms", "1"],
+        ] {
+            assert!(
+                parse_check_trace(&s(bad)).is_err(),
+                "expected err for {bad:?}"
+            );
+        }
+    }
+}
