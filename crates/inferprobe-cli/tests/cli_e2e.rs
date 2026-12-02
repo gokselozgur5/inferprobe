@@ -2646,3 +2646,42 @@ fn test_cli_check_names_ndjson_chrome_and_errors() {
     }
     let _ = f.iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_sample_out_json_text_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let trace = tmp.join("inferprobe_sample_in.json");
+    let out = tmp.join("inferprobe_sample_out.json");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"prep","stage":"in","start_us":0,"duration_us":500,"device":"cpu","rss_kb":1024},{"name":"layer0","stage":"gpu","start_us":500,"duration_us":1500,"device":"gpu:0","rss_kb":4096},{"name":"layer1","stage":"gpu","start_us":2000,"duration_us":2500,"device":"gpu:0","rss_kb":8192},{"name":"post","stage":"out","start_us":4500,"duration_us":1000,"device":"cpu","rss_kb":2048}]}"#,
+    )
+    .unwrap();
+    let (p, out_p) = (trace.to_str().unwrap(), out.to_str().unwrap());
+    let run = |a: &[&str]| Command::new(bin).args(a).output().unwrap();
+
+    let json_cmd = run(&["sample", p, "--every", "2", "--out", out_p, "--json"]);
+    assert!(json_cmd.status.success());
+    let j = String::from_utf8_lossy(&json_cmd.stdout);
+    assert!(
+        j.contains("\"total_spans\":4,\"sampled_spans\":2,\"every\":2,\"total_duration_ms\":3.000")
+    );
+    let saved = std::fs::read_to_string(&out).unwrap();
+    assert!(saved.starts_with('[') && saved.ends_with(']'));
+    assert!(saved.find("\"name\":\"prep\"").unwrap() < saved.find("\"name\":\"layer1\"").unwrap());
+    assert!(saved.contains("\"device\":\"gpu:0\",\"rss_kb\":8192") && !saved.contains("layer0"));
+    assert!(
+        String::from_utf8_lossy(&run(&["top", out_p, "--json"]).stdout)
+            .contains("\"total_spans\":2")
+    );
+
+    let text_cmd = run(&["sample", p, "--every", "3"]);
+    assert!(text_cmd.status.success());
+    let t = String::from_utf8_lossy(&text_cmd.stdout);
+    assert!(t.contains("inferprobe sample (sampled=2/4, every=3, total_duration_ms=1.500)"));
+    assert!(t.contains("#1 prep") && t.contains("#2 post") && !t.contains("layer0"));
+    assert!(String::from_utf8_lossy(&run(&["--help"]).stdout)
+        .contains("inferprobe sample <trace.json> --every N [--out <path>] [--json]"));
+    let _ = [trace, out].iter().map(std::fs::remove_file).count();
+}
