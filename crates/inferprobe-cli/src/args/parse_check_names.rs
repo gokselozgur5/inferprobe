@@ -41,3 +41,43 @@ pub fn parse_check_names(args: &[String]) -> Result<CheckNamesArgs, String> {
         json,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::args::{parse_cli_args, CliCommand};
+
+    fn s(items: &[&str]) -> Vec<String> {
+        items.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn test_parse_check_names_valid_flags_and_dispatch() {
+        assert_eq!(
+            parse_check_names(&s(&["t.json", "--forbid", "debug"])).unwrap(),
+            CheckNamesArgs {
+                trace_file: "t.json".into(),
+                patterns: vec!["debug".into()],
+                json: false,
+            }
+        );
+        assert_eq!(
+            parse_cli_args(&s(&[
+                "inferprobe",
+                "check-names",
+                "--json",
+                "--forbid",
+                "debug",
+                "t.json",
+                "--forbid",
+                "fallback",
+            ]))
+            .unwrap(),
+            CliCommand::CheckNames(CheckNamesArgs {
+                trace_file: "t.json".into(),
+                patterns: vec!["debug".into(), "fallback".into()],
+                json: true,
+            })
+        );
+    }
+}
