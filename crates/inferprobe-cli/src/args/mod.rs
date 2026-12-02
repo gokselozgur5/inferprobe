@@ -192,16 +192,22 @@ pub(crate) fn set_nonneg_flag(
     Ok(())
 }
 
-pub(crate) fn parse_limit(args: &[String], i: &mut usize) -> Result<usize, String> {
-    let raw = args.get(*i + 1).ok_or("--limit requires a value")?;
+pub(crate) fn parse_pos_usize(args: &[String], i: &mut usize, flag: &str) -> Result<usize, String> {
+    let raw = args
+        .get(*i + 1)
+        .ok_or_else(|| format!("{flag} requires a value"))?;
     let val: usize = raw
         .parse()
-        .map_err(|_| format!("invalid --limit value '{raw}'"))?;
+        .map_err(|_| format!("invalid {flag} value '{raw}'"))?;
     if val == 0 {
-        return Err("--limit must be >= 1, got 0".into());
+        return Err(format!("{flag} must be >= 1, got 0"));
     }
     *i += 2;
     Ok(val)
+}
+
+pub(crate) fn parse_limit(args: &[String], i: &mut usize) -> Result<usize, String> {
+    parse_pos_usize(args, i, "--limit")
 }
 
 pub(crate) fn parse_trace_limit_args(
