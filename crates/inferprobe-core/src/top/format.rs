@@ -1,5 +1,7 @@
 //! JSON and human-readable text formatters for top-spans reports.
 
+use std::fmt::Write;
+
 use super::{TopSpanEntry, TopSpansReport};
 use crate::trace::escape_json;
 
@@ -34,5 +36,27 @@ impl TopSpansReport {
             self.total_duration_ms,
             items.join(","),
         )
+    }
+
+    /// Formats the ranked slowest spans as a human-readable summary.
+    pub fn to_text(&self) -> String {
+        let mut out = format!(
+            "inferprobe top (showing {}/{} spans, total={:.3}ms)\n",
+            self.entries.len(),
+            self.total_spans,
+            self.total_duration_ms,
+        );
+        for e in &self.entries {
+            let _ = write!(
+                out,
+                "#{:<2} {:>9.3}ms ({:>5.1}%) {} [stage={}, device={}",
+                e.rank, e.duration_ms, e.share_pct, e.name, e.stage, e.device,
+            );
+            if let Some(kb) = e.rss_kb {
+                let _ = write!(out, ", rss={kb}kb");
+            }
+            out.push_str("]\n");
+        }
+        out
     }
 }
