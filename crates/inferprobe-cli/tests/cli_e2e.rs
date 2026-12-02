@@ -3085,3 +3085,45 @@ fn test_cli_check_gap_ndjson_chrome_and_errors() {
     }
     let _ = f.iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_check_total_pass_fail_json_text_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let trace = std::env::temp_dir().join("inferprobe_check_total_trace.json");
+    let body = concat!(
+        r#"{"spans":["#,
+        r#"{"name":"a","stage":"in","start_us":0,"duration_us":1500},"#,
+        r#"{"name":"b","stage":"gpu","start_us":1000,"duration_us":1500},"#,
+        r#"{"name":"c","stage":"out","start_us":3500,"duration_us":1000}]}"#,
+    );
+    std::fs::write(&trace, body).unwrap();
+    let tr = trace.to_str().unwrap();
+    let run = |a: &[&str]| Command::new(bin).args(a).output().unwrap();
+
+    let pj = run(&["check-total", tr, "--max-total-ms", "4.0", "--json"]);
+    assert!(pj.status.success());
+    assert!(String::from_utf8_lossy(&pj.stdout)
+        .contains(r#""passed":true,"span_count":3,"total_duration_ms":4.000,"wall_clock_ms":4.500,"max_total_ms":4.000"#));
+
+    let pt = run(&["check-total", tr, "--max-total-ms", "4.0"]);
+    assert!(pt.status.success());
+    let ptext = String::from_utf8_lossy(&pt.stdout);
+    assert!(ptext.contains(
+        "inferprobe check-total (spans=3, total_duration_ms=4.000ms, wall_clock_ms=4.500ms, max_total_ms=4.000ms)"
+    ));
+    assert!(ptext.contains("STATUS: PASSED (total_duration_ms=4.000ms <= max_total_ms=4.000ms)"));
+
+    let fj = run(&["check-total", tr, "--max-total-ms", "3.5", "--json"]);
+    assert_eq!(fj.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&fj.stdout)
+        .contains(r#""passed":false,"span_count":3,"total_duration_ms":4.000,"wall_clock_ms":4.500,"max_total_ms":3.500"#));
+
+    let ft = run(&["check-total", tr, "--max-total-ms", "3.5"]);
+    assert_eq!(ft.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&ft.stdout)
+        .contains("STATUS: FAILED (total_duration_ms=4.000ms > max_total_ms=3.500ms)"));
+
+    assert!(String::from_utf8_lossy(&run(&["--help"]).stdout)
+        .contains("inferprobe check-total <trace.json> --max-total-ms X [--json]"));
+    let _ = std::fs::remove_file(trace);
+}
