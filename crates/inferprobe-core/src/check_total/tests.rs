@@ -31,3 +31,25 @@ fn test_check_total_duration_validation_and_thresholds() {
     assert!((breach.total_duration_ms - 2.5).abs() < 1e-9);
     assert!((breach.wall_clock_ms - 5.5).abs() < 1e-9);
 }
+
+#[test]
+fn test_check_total_report_json_and_text_formatters() {
+    let pass = check_total_duration(&[span("a", 0, 1_500), span("b", 1_000, 1_500)], 4.0).unwrap();
+    assert_eq!(
+        pass.to_json(),
+        "{\"passed\":true,\"span_count\":2,\"total_duration_ms\":3.000,\"wall_clock_ms\":2.500,\"max_total_ms\":4.000}"
+    );
+    let pt = pass.to_text();
+    assert!(pt.contains(
+        "inferprobe check-total (spans=2, total_duration_ms=3.000ms, wall_clock_ms=2.500ms, max_total_ms=4.000ms)"
+    ));
+    assert!(pt.contains("STATUS: PASSED (total_duration_ms=3.000ms <= max_total_ms=4.000ms)"));
+
+    let fail = check_total_duration(&[span("a", 0, 2_000), span("b", 3_000, 1_500)], 3.0).unwrap();
+    assert_eq!(
+        fail.to_json(),
+        "{\"passed\":false,\"span_count\":2,\"total_duration_ms\":3.500,\"wall_clock_ms\":4.500,\"max_total_ms\":3.000}"
+    );
+    let ft = fail.to_text();
+    assert!(ft.contains("STATUS: FAILED (total_duration_ms=3.500ms > max_total_ms=3.000ms)"));
+}
