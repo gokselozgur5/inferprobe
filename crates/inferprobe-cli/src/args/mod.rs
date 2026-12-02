@@ -22,6 +22,7 @@ pub mod parse_slice_trace;
 pub mod parse_stats;
 pub mod parse_summary;
 pub mod parse_tail_latency;
+pub mod parse_throughput;
 pub mod parse_timeline;
 pub mod parse_top;
 pub mod parse_validate;
@@ -51,6 +52,7 @@ use parse_slice_trace::parse_slice_trace;
 use parse_stats::parse_stats;
 use parse_summary::parse_summary;
 use parse_tail_latency::parse_tail_latency;
+use parse_throughput::parse_throughput;
 use parse_timeline::parse_timeline;
 use parse_top::parse_top;
 use parse_validate::parse_validate;
@@ -85,6 +87,7 @@ pub fn parse_cli_args(args: &[String]) -> Result<CliCommand, String> {
         "slice-trace" => parse_slice_trace(&args[2..]).map(CliCommand::SliceTrace),
         "summary" => parse_summary(&args[2..]).map(CliCommand::Summary),
         "tail-latency" => parse_tail_latency(&args[2..]).map(CliCommand::TailLatency),
+        "throughput" => parse_throughput(&args[2..]).map(CliCommand::Throughput),
         "timeline" => parse_timeline(&args[2..]).map(CliCommand::Timeline),
         "top" => parse_top(&args[2..]).map(CliCommand::Top),
         "validate" => parse_validate(&args[2..]).map(CliCommand::Validate),

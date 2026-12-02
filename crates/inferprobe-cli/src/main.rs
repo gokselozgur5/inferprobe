@@ -24,6 +24,7 @@ mod cmd_slice_trace;
 mod cmd_stats;
 mod cmd_summary;
 mod cmd_tail_latency;
+mod cmd_throughput;
 mod cmd_timeline;
 mod cmd_top;
 mod cmd_validate;
@@ -60,6 +61,7 @@ use cmd_slice_trace::exec_slice_trace;
 use cmd_stats::exec_stats;
 use cmd_summary::exec_summary;
 use cmd_tail_latency::exec_tail_latency;
+use cmd_throughput::exec_throughput;
 use cmd_timeline::exec_timeline;
 use cmd_top::exec_top;
 use cmd_validate::exec_validate;
@@ -128,6 +130,7 @@ fn main() {
         Ok(CliCommand::SliceTrace(opts)) => exec_slice_trace(&opts),
         Ok(CliCommand::Summary(opts)) => exec_summary(&opts),
         Ok(CliCommand::TailLatency(opts)) => exec_tail_latency(&opts),
+        Ok(CliCommand::Throughput(opts)) => exec_throughput(&opts),
         Ok(CliCommand::Timeline(opts)) => exec_timeline(&opts),
         Ok(CliCommand::Top(opts)) => exec_top(&opts),
         Ok(CliCommand::Validate(opts)) => exec_validate(&opts),
@@ -193,6 +196,7 @@ fn print_usage() {
     );
     println!("  inferprobe summary <trace.json> [--json]");
     println!("  inferprobe tail-latency <trace.json> [--limit N] [--json]");
+    println!("  inferprobe throughput <trace.json> [--min-ops-sec X] [--json]");
     println!("  inferprobe timeline <trace.json> [--json]");
     println!("  inferprobe top <trace.json> [--limit N] [--json]");
     println!("  inferprobe validate <trace.json> [--json]");

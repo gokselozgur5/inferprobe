@@ -17,6 +17,7 @@ use super::parse_rename_spans::RenameSpansArgs;
 use super::parse_slice_trace::SliceTraceArgs;
 use super::parse_summary::SummaryArgs;
 use super::parse_tail_latency::TailLatencyArgs;
+use super::parse_throughput::ThroughputArgs;
 use super::parse_timeline::TimelineArgs;
 use super::parse_top::TopArgs;
 use super::parse_validate::ValidateArgs;
@@ -78,6 +79,7 @@ pub enum CliCommand {
     SliceTrace(SliceTraceArgs),
     Summary(SummaryArgs),
     TailLatency(TailLatencyArgs),
+    Throughput(ThroughputArgs),
     Timeline(TimelineArgs),
     Top(TopArgs),
     Validate(ValidateArgs),
