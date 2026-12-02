@@ -297,14 +297,17 @@ pub(crate) fn parse_out_flag(
     Ok(())
 }
 
-pub(crate) fn parse_trace_out_args(
+pub(crate) fn parse_trace_out_impl(
     args: &[String],
     cmd: &str,
-) -> Result<(String, Option<String>), String> {
-    let (mut trace, mut out, mut i) = (None, None, 0);
+    allow_json: bool,
+) -> Result<(String, Option<String>, bool), String> {
+    let (mut trace, mut out, mut json, mut i) = (None, None, false, 0);
     while i < args.len() {
         match args[i].as_str() {
             "--out" => parse_out_flag(&mut out, args, &mut i)?,
+            "--json" if allow_json && json => return Err("duplicate flag '--json'".into()),
+            "--json" if allow_json => (json, i) = (true, i + 1),
             f if f.starts_with('-') => return Err(format!("unknown {cmd} flag '{f}'")),
             p if trace.is_some() => return Err(format!("unexpected {cmd} argument '{p}'")),
             p => (trace, i) = (Some(p.to_string()), i + 1),
@@ -313,7 +316,16 @@ pub(crate) fn parse_trace_out_args(
     Ok((
         trace.ok_or_else(|| format!("{cmd} requires <trace.json>"))?,
         out,
+        json,
     ))
+}
+
+pub(crate) fn parse_trace_out_args(
+    args: &[String],
+    cmd: &str,
+) -> Result<(String, Option<String>), String> {
+    let (trace, out, _) = parse_trace_out_impl(args, cmd, false)?;
+    Ok((trace, out))
 }
 
 pub(crate) fn parse_two_trace_args<F>(
