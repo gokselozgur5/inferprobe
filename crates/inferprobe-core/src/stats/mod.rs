@@ -3,6 +3,8 @@
 mod buckets;
 mod format;
 mod parser;
+#[cfg(test)]
+mod tests;
 
 pub use buckets::build_histogram_buckets;
 pub use format::format_ascii_histogram;
