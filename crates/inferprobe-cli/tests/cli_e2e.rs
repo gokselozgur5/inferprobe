@@ -3205,3 +3205,46 @@ fn test_cli_check_total_error_cases() {
     }
     let _ = f.iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_check_count_pass_fail_json_text_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let trace = std::env::temp_dir().join("inferprobe_check_count_trace.json");
+    let body = concat!(
+        r#"{"spans":["#,
+        r#"{"name":"a","stage":"in","start_us":0,"duration_us":1000},"#,
+        r#"{"name":"b","stage":"gpu","start_us":1000,"duration_us":1500},"#,
+        r#"{"name":"c","stage":"out","start_us":2500,"duration_us":500}]}"#,
+    );
+    std::fs::write(&trace, body).unwrap();
+    let tr = trace.to_str().unwrap();
+    let run = |a: &[&str]| Command::new(bin).args(a).output().unwrap();
+
+    let pj = run(&["check-count", tr, "--min", "2", "--max", "4", "--json"]);
+    assert!(pj.status.success());
+    assert_eq!(
+        String::from_utf8_lossy(&pj.stdout).trim(),
+        r#"{"passed":true,"span_count":3,"min_count":2,"max_count":4}"#
+    );
+
+    let pt = run(&["check-count", tr, "--min", "2", "--max", "4"]);
+    assert!(pt.status.success());
+    let ptext = String::from_utf8_lossy(&pt.stdout);
+    assert!(ptext.contains("inferprobe check-count (spans=3, min=2, max=4)"));
+    assert!(ptext.contains("STATUS: PASSED (min=2 <= span_count=3 <= max=4)"));
+
+    let low = run(&["check-count", tr, "--min", "5", "--json"]);
+    assert_eq!(low.status.code(), Some(1));
+    assert_eq!(
+        String::from_utf8_lossy(&low.stdout).trim(),
+        r#"{"passed":false,"span_count":3,"min_count":5,"max_count":null}"#
+    );
+
+    let high = run(&["check-count", tr, "--max", "2"]);
+    assert_eq!(high.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&high.stdout).contains("STATUS: FAILED (span_count=3 > max=2)"));
+
+    assert!(String::from_utf8_lossy(&run(&["--help"]).stdout)
+        .contains("inferprobe check-count <trace.json> [--min N] [--max M] [--json]"));
+    let _ = std::fs::remove_file(trace);
+}
