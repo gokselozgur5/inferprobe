@@ -11,6 +11,7 @@ use super::parse_group_by::GroupByArgs;
 use super::parse_merge_traces::MergeTracesArgs;
 use super::parse_summary::SummaryArgs;
 use super::parse_tail_latency::TailLatencyArgs;
+use super::parse_timeline::TimelineArgs;
 use super::parse_top::TopArgs;
 use super::parse_validate::ValidateArgs;
 
@@ -65,6 +66,7 @@ pub enum CliCommand {
     },
     Summary(SummaryArgs),
     TailLatency(TailLatencyArgs),
+    Timeline(TimelineArgs),
     Top(TopArgs),
     Validate(ValidateArgs),
     Hud {
