@@ -1,6 +1,8 @@
 //! Trace memory growth and peak RSS gating for leak detection.
 
 mod format;
+#[cfg(test)]
+mod tests;
 
 use crate::trace::Span;
 
