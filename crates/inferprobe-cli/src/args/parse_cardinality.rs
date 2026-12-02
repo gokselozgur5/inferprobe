@@ -14,14 +14,8 @@ pub fn parse_cardinality(args: &[String]) -> Result<CardinalityArgs, String> {
     let (mut trace_file, mut max_unique, mut limit, mut json, mut i) = (None, None, None, false, 0);
     while i < args.len() {
         match args[i].as_str() {
-            "--max-unique" if max_unique.is_some() => {
-                return Err("duplicate flag '--max-unique'".into());
-            }
-            "--max-unique" => {
-                max_unique = Some(super::parse_pos_usize(args, &mut i, "--max-unique")?);
-            }
-            "--limit" if limit.is_some() => return Err("duplicate flag '--limit'".into()),
-            "--limit" => limit = Some(super::parse_limit(args, &mut i)?),
+            "--max-unique" => super::set_pos_usize(&mut max_unique, args, &mut i, "--max-unique")?,
+            "--limit" => super::set_pos_usize(&mut limit, args, &mut i, "--limit")?,
             "--json" if json => return Err("duplicate flag '--json'".into()),
             "--json" => (json, i) = (true, i + 1),
             other if other.starts_with('-') => {

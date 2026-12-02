@@ -14,8 +14,7 @@ pub fn parse_sample(args: &[String]) -> Result<SampleArgs, String> {
     let (mut trace_file, mut every, mut out_file, mut json, mut i) = (None, None, None, false, 0);
     while i < args.len() {
         match args[i].as_str() {
-            "--every" if every.is_some() => return Err("duplicate flag '--every'".into()),
-            "--every" => every = Some(super::parse_pos_usize(args, &mut i, "--every")?),
+            "--every" => super::set_pos_usize(&mut every, args, &mut i, "--every")?,
             "--out" => super::parse_out_flag(&mut out_file, args, &mut i)?,
             "--json" if json => return Err("duplicate flag '--json'".into()),
             "--json" => (json, i) = (true, i + 1),

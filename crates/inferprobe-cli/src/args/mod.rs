@@ -239,6 +239,19 @@ pub(crate) fn parse_pos_usize(args: &[String], i: &mut usize, flag: &str) -> Res
     Ok(val)
 }
 
+pub(crate) fn set_pos_usize(
+    slot: &mut Option<usize>,
+    args: &[String],
+    i: &mut usize,
+    flag: &str,
+) -> Result<(), String> {
+    if slot.is_some() {
+        return Err(format!("duplicate flag '{flag}'"));
+    }
+    *slot = Some(parse_pos_usize(args, i, flag)?);
+    Ok(())
+}
+
 pub(crate) fn parse_text_flag(
     slot: &mut Option<String>,
     args: &[String],
