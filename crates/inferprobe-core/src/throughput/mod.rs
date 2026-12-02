@@ -1,6 +1,8 @@
 //! Trace throughput (`ops/sec`) analysis and minimum floor gating.
 
 mod format;
+#[cfg(test)]
+mod tests;
 
 use crate::trace::Span;
 
