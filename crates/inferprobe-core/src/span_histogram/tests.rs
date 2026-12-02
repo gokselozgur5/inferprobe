@@ -39,3 +39,32 @@ fn test_span_histogram_filters_and_computes_percentiles_and_bins() {
     assert_eq!(flat.buckets.len(), 1);
     assert_eq!(flat.buckets[0].count, 2);
 }
+
+#[test]
+fn test_span_histogram_json_and_text_formatters() {
+    let spans = [
+        sp("rpc\"a", 1_000),
+        sp("rpc\"a", 3_000),
+        sp("rpc\"a", 5_000),
+    ];
+    let rep = span_histogram(&spans, "rpc\"a", 2).expect("valid");
+    let json = rep.to_json();
+    assert!(
+        json.contains(r#""name":"rpc\"a""#)
+            && json.contains(r#""count":3"#)
+            && json.contains(r#""min_ms":1.000"#)
+            && json.contains(r#""p50_ms":3.000"#)
+            && json.contains(r#""p95_ms":4.800"#)
+            && json.contains(r#""p99_ms":4.960"#)
+            && json.contains(r#""max_ms":5.000"#)
+            && json.contains(r#""buckets":[{"lower_ms":1.000"#)
+    );
+    let txt = rep.to_text();
+    assert!(
+        txt.is_ascii()
+            && txt.contains("inferprobe span-histogram name=rpc\"a count=3")
+            && txt.contains("min=1.000ms p50=3.000ms p95=4.800ms p99=4.960ms max=5.000ms")
+            && txt.contains("histogram:\n")
+            && txt.contains('#')
+    );
+}
