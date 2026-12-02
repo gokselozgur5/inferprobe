@@ -1,5 +1,8 @@
 //! RFC 4180 CSV exporter for execution trace spans.
 
+#[cfg(test)]
+mod tests;
+
 use std::fmt::Write;
 
 use crate::trace::Span;
