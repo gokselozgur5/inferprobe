@@ -1,5 +1,7 @@
 //! Slowest-span ranking and bottleneck analysis for execution traces.
 
+mod format;
+
 use crate::trace::Span;
 
 /// Ranked execution span entry sorted by descending latency.
