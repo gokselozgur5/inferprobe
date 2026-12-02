@@ -1,5 +1,7 @@
 //! Span naming policy gate for forbidding matching name patterns.
 
+mod format;
+
 use std::collections::BTreeSet;
 
 use crate::trace::Span;
