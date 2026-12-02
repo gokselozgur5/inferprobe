@@ -1,5 +1,9 @@
 //! Latency distribution statistics, percentile summary, and ASCII histogram.
 
+mod format;
+
+pub use format::format_ascii_histogram;
+
 /// Single latency histogram bucket over `[lower_ms, upper_ms]` or `[lower_ms, upper_ms)`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct HistogramBucket {
