@@ -9,6 +9,7 @@ pub mod histogram;
 pub mod hw;
 pub mod ndjson;
 pub mod subproc;
+pub mod sys_telemetry;
 pub mod telemetry;
 pub mod trace;
 
