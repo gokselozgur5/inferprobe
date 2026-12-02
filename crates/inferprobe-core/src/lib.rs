@@ -56,7 +56,7 @@ pub use stats::{
     HistogramBucket, LatencyStats,
 };
 pub use subproc::run_subprocess_benchmark;
-pub use summary::TraceSummaryReport;
+pub use summary::{summarize_trace, TraceSummaryReport};
 pub use sys_telemetry::{LiveSnapshot, LiveTelemetrySampler, ProcessDetail, SystemTelemetry};
 pub use tail_latency::{tail_latency_by_name, SpanTailEntry, TailLatencyReport};
 pub use telemetry::{run_synthetic_pipeline, PipelineStageSpec, ProcessTelemetry};
