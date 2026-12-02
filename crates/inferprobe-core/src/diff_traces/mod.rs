@@ -1,5 +1,7 @@
 //! Per-span latency diffing and regression ranking across two execution traces.
 
+mod format;
+
 use std::collections::BTreeMap;
 
 use crate::trace::Span;
