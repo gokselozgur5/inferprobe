@@ -1,5 +1,7 @@
 //! Single-report SLA budget policy and evaluation types.
 
+mod format;
+
 use crate::compare::BenchReportMetrics;
 
 /// Threshold limits for single-report latency and peak RSS gating.
