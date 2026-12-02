@@ -1,6 +1,7 @@
 //! CLI command enumeration definitions.
 
 use super::parse_budget::BudgetArgs;
+use super::parse_check_diff::CheckDiffArgs;
 use super::parse_check_memory::CheckMemoryArgs;
 use super::parse_check_trace::CheckTraceArgs;
 use super::parse_compare::CompareArgs;
@@ -31,6 +32,7 @@ pub enum CliCommand {
         json: bool,
     },
     Budget(BudgetArgs),
+    CheckDiff(CheckDiffArgs),
     CheckMemory(CheckMemoryArgs),
     CheckTrace(CheckTraceArgs),
     Compare(CompareArgs),
