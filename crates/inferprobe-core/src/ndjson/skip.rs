@@ -42,14 +42,22 @@ fn skip_nested(chars: &mut Peekable<Chars<'_>>, open: char, close: char) -> Resu
     chars.next();
     let mut depth = 1;
     while depth > 0 {
-        match chars.next() {
-            Some(c) if c == open => depth += 1,
-            Some(c) if c == close => depth -= 1,
+        match chars.peek() {
+            Some(&c) if c == open => {
+                depth += 1;
+                chars.next();
+            }
+            Some(&c) if c == close => {
+                depth -= 1;
+                chars.next();
+            }
             Some('"') => {
                 parse_json_str(chars)?;
             }
             None => return Err(format!("unterminated container '{}'", open)),
-            _ => {}
+            _ => {
+                chars.next();
+            }
         }
     }
     Ok(())
