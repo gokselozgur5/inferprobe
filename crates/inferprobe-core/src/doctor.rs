@@ -1,6 +1,7 @@
 //! Host hardware, telemetry, and GPU tool readiness checks.
 
 use crate::hw::HardwareSnapshot;
+use crate::sys_telemetry::SystemTelemetry;
 use crate::trace::escape_json;
 
 /// Result of probing optional GPU CLI tooling on the host.
@@ -100,4 +101,71 @@ pub fn evaluate_gpu_check(hw: &HardwareSnapshot, gpu: &GpuToolProbe) -> DoctorCh
         ),
     };
     DoctorCheck::new("gpu_tools", status, detail)
+}
+
+/// Evaluates hardware, memory, system telemetry, and GPU checks.
+pub fn evaluate_doctor_checks(
+    hw: &HardwareSnapshot,
+    sys: &SystemTelemetry,
+    gpu: &GpuToolProbe,
+    missing_procfs: &[&str],
+) -> DoctorReport {
+    let hw_ok = !hw.cpu_model.trim().is_empty();
+    let hw_c = DoctorCheck::new(
+        "host_hardware",
+        if hw_ok {
+            CheckStatus::Pass
+        } else {
+            CheckStatus::Fail
+        },
+        if hw_ok {
+            format!(
+                "platform={} cpu={} cores={}",
+                hw.platform, hw.cpu_model, sys.cpu_cores
+            )
+        } else {
+            "unable to detect CPU model".into()
+        },
+    );
+    let mem_c = DoctorCheck::new(
+        "memory",
+        if sys.mem_total_mb > 0 {
+            CheckStatus::Pass
+        } else {
+            CheckStatus::Fail
+        },
+        if sys.mem_total_mb > 0 {
+            format!("used={}MB total={}MB", sys.mem_used_mb, sys.mem_total_mb)
+        } else {
+            "total memory reported as 0 MB".into()
+        },
+    );
+    let supported = hw.platform.starts_with("linux-") || hw.platform.starts_with("macos-");
+    let tel_c = if !missing_procfs.is_empty() {
+        let joined = missing_procfs.join(", ");
+        DoctorCheck::new(
+            "sys_telemetry",
+            CheckStatus::Fail,
+            format!("missing procfs: {joined}"),
+        )
+    } else if sys.cpu_cores > 0 && supported {
+        let msg = format!(
+            "cores={} cpu_util={:.1}% load_1m={:.2}",
+            sys.cpu_cores, sys.cpu_util_pct, sys.load_avg_1m
+        );
+        DoctorCheck::new("sys_telemetry", CheckStatus::Pass, msg)
+    } else {
+        DoctorCheck::new(
+            "sys_telemetry",
+            CheckStatus::Warn,
+            format!("limited telemetry on {}", hw.platform),
+        )
+    };
+    let checks = vec![hw_c, mem_c, tel_c, evaluate_gpu_check(hw, gpu)];
+    let passed = !checks.iter().any(|c| c.status == CheckStatus::Fail);
+    DoctorReport {
+        platform: hw.platform.clone(),
+        passed,
+        checks,
+    }
 }
