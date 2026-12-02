@@ -39,3 +39,37 @@ fn test_rename_span_prefixes_rewrites_only_matching_prefixes_in_order() {
     );
     assert_eq!(rep.spans[2], spans[2]);
 }
+
+#[test]
+fn test_rename_span_prefixes_strip_noop_zero_match_and_formatters() {
+    let spans = sample_spans();
+    let stripped = rename_span_prefixes(&spans, "v1_", "").unwrap();
+    assert_eq!((stripped.renamed_count, stripped.unchanged_count), (2, 1));
+    assert_eq!(stripped.spans[0].name, "prep");
+    assert_eq!(stripped.spans[1].name, "infer_layer0");
+
+    let zero = rename_span_prefixes(&spans, "none_", "v2_").unwrap();
+    assert_eq!((zero.renamed_count, zero.unchanged_count), (0, 3));
+    assert_eq!(zero.spans, spans);
+
+    let same = rename_span_prefixes(&spans, "v1_", "v1_").unwrap();
+    assert_eq!((same.renamed_count, same.unchanged_count), (0, 3));
+
+    let arr = format_renamed_spans_json(&stripped.spans);
+    assert_eq!(
+        crate::ndjson::parse_trace_json_or_ndjson(&arr)
+            .unwrap()
+            .spans(),
+        stripped.spans.as_slice()
+    );
+    assert!(stripped
+        .to_json()
+        .contains("\"total_spans\":3,\"renamed_count\":2,\"unchanged_count\":1,\"from_prefix\":\"v1_\",\"to_prefix\":\"\""));
+    let text = stripped.to_text();
+    assert!(
+        text.contains("inferprobe rename-spans (renamed=2/3, unchanged=1, from=\"v1_\", to=\"\")")
+    );
+    assert!(
+        text.contains("#1 prep [stage=input, device=cpu, start=0us, duration=0.500ms, rss=1024kb]")
+    );
+}
