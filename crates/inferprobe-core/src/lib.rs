@@ -8,6 +8,7 @@ pub mod check_diff;
 pub mod check_memory;
 pub mod check_trace;
 pub mod compare;
+pub mod concurrency_peak;
 pub mod diff_traces;
 pub mod doctor;
 pub mod export_csv;
@@ -40,6 +41,7 @@ pub use check_trace::{check_trace_outliers, SpanViolation, TraceCheckReport};
 pub use compare::{
     compare_reports, parse_bench_report, BenchReportMetrics, ComparePolicy, CompareReport,
 };
+pub use concurrency_peak::{analyze_concurrency_peak, ConcurrencyPeakReport};
 pub use diff_traces::{diff_traces, SpanDiffEntry, TraceDiffReport};
 pub use doctor::{
     collect_doctor_report, evaluate_doctor_checks, evaluate_gpu_check, CheckStatus, DoctorCheck,
