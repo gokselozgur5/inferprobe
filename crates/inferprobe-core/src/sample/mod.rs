@@ -1,6 +1,8 @@
 //! Deterministic trace downsampling by selecting every Nth span.
 
 mod format;
+#[cfg(test)]
+mod tests;
 
 pub use format::format_sampled_spans_json;
 
