@@ -1591,3 +1591,53 @@ fn test_cli_validate_text_json_ndjson_and_help() {
     );
     let _ = [trace, ndjson].iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_validate_chrome_invalid_traces_and_bad_flags() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let files =
+        ["chrome", "empty", "blank", "bad"].map(|n| tmp.join(format!("inferprobe_val_{n}.json")));
+    let payloads = [
+        r#"{"traceEvents":[{"name":"alpha","cat":"c","ph":"X","ts":0,"dur":1000},{"name":"beta","cat":"c","ph":"X","ts":1000,"dur":2000}]}"#,
+        r#"{"spans":[]}"#,
+        r#"{"spans":[{"name":" ","stage":"s","start_us":0,"duration_us":10}]}"#,
+        "{bad",
+    ];
+    for (p, s) in files.iter().zip(payloads) {
+        std::fs::write(p, s).unwrap();
+    }
+    let ch = files[0].to_str().unwrap();
+    let check = |a: &[&str], code: i32, needle: &str| {
+        let out = Command::new(bin).args(a).output().unwrap();
+        assert_eq!(out.status.code(), Some(code));
+        assert!(String::from_utf8_lossy(&out.stdout).contains(needle));
+    };
+    check(
+        &["validate", ch, "--json"],
+        0,
+        "\"valid\":true,\"span_count\":2,\"unique_names\":2",
+    );
+    check(
+        &["validate", files[1].to_str().unwrap(), "--json"],
+        1,
+        "\"valid\":false,\"span_count\":0,\"unique_names\":0",
+    );
+    check(
+        &["validate", files[2].to_str().unwrap()],
+        1,
+        "STATUS: INVALID",
+    );
+    for bad_args in [
+        &["validate"][..],
+        &["validate", "--json"],
+        &["validate", "missing_validate_40.json"],
+        &["validate", files[3].to_str().unwrap()],
+        &["validate", ch, "--json", "--json"],
+        &["validate", ch, "--bogus"],
+        &["validate", ch, "extra.json"],
+    ] {
+        check(bad_args, 1, "");
+    }
+    let _ = files.iter().map(std::fs::remove_file).count();
+}
