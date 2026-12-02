@@ -9,7 +9,7 @@ Deterministic Edge AI, GPU & Pipeline Profiler with Latency Percentiles, Memory 
 - **Structured Tracing**: Pipeline stage spans with Chrome Trace Event format export (`chrome://tracing` or Perfetto).
 - **CI Regression Gate**: Automated pass/fail policy evaluation comparing baseline and current run metrics.
 - **Wave 2 Telemetry & Reporting**: Zero-dep NDJSON span ingestion, HTML/SVG flamegraphs & latency dashboards, host/GPU telemetry, and subprocess benchmarking.
-- **CLI Suite**: Easy-to-use subcommands: `bench`, `compare`, `diff-traces`, `export-csv`, `filter-trace`, `group-by`, `merge-traces`, `budget`, `check-memory`, `check-trace`, `inspect`, `report`, `ingest`, `run`, `hw`, `doctor`, `stats`, `summary`, `tail-latency`, `timeline`, `top`, `validate`, and `hud`.
+- **CLI Suite**: Easy-to-use subcommands: `bench`, `compare`, `diff-traces`, `export-csv`, `filter-trace`, `flame-fold`, `group-by`, `merge-traces`, `budget`, `check-memory`, `check-trace`, `inspect`, `report`, `ingest`, `run`, `hw`, `doctor`, `stats`, `summary`, `tail-latency`, `timeline`, `top`, `validate`, and `hud`.
 
 ## Workspace Crates
 
@@ -63,6 +63,9 @@ cargo run -p inferprobe-cli -- merge-traces trace1.json trace2.ndjson --out merg
 
 # Export trace spans as RFC 4180 CSV to stdout or a file
 cargo run -p inferprobe-cli -- export-csv trace.json --out trace.csv
+
+# Export trace spans as folded flamegraph stacks in microseconds to stdout or a file
+cargo run -p inferprobe-cli -- flame-fold trace.json --out stacks.folded
 
 # Stream live host system and process telemetry HUD
 cargo run -p inferprobe-cli -- hud --ticks 5 --interval-ms 500
