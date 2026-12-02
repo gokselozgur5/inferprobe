@@ -29,8 +29,8 @@ pub use histogram::{LatencyHistogram, LatencySummary};
 pub use hw::{collect_host_hardware, parse_nvidia_smi_csv, HardwareSnapshot};
 pub use ndjson::{parse_ndjson_spans, parse_span_line, parse_trace_json_or_ndjson};
 pub use stats::{
-    build_histogram_buckets, compute_latency_stats, format_ascii_histogram, HistogramBucket,
-    LatencyStats,
+    build_histogram_buckets, compute_latency_stats, format_ascii_histogram, parse_latency_samples,
+    HistogramBucket, LatencyStats,
 };
 pub use subproc::run_subprocess_benchmark;
 pub use sys_telemetry::{LiveSnapshot, LiveTelemetrySampler, ProcessDetail, SystemTelemetry};
