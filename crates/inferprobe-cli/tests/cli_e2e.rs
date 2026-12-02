@@ -1069,3 +1069,42 @@ fn test_cli_filter_trace_combined_filters_and_errors() {
     }
     let _ = [ndjson, bad].iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_export_csv_stdout_out_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let trace = tmp.join("inferprobe_export_csv_in.json");
+    let out = tmp.join("inferprobe_export_csv_out.csv");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"plain","stage":"in","start_us":0,"duration_us":500,"rss_kb":2048},{"name":"a,b","stage":"gpu","start_us":500,"duration_us":2500,"rss_kb":8192},{"name":"say \"hi\"","stage":"out","start_us":3000,"duration_us":1000,"rss_kb":4096}]}"#,
+    )
+    .unwrap();
+    let expected = "name,start_us,duration_ms,rss_kb\nplain,0,0.500,2048\n\"a,b\",500,2.500,8192\n\"say \"\"hi\"\"\",3000,1.000,4096\n";
+
+    let stdout_cmd = Command::new(bin)
+        .args(["export-csv", trace.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(stdout_cmd.status.success());
+    assert_eq!(String::from_utf8_lossy(&stdout_cmd.stdout), expected);
+
+    let file_cmd = Command::new(bin)
+        .args([
+            "export-csv",
+            trace.to_str().unwrap(),
+            "--out",
+            out.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(file_cmd.status.success());
+    assert!(String::from_utf8_lossy(&file_cmd.stdout).contains("Exported 3 spans to"));
+    assert_eq!(std::fs::read_to_string(&out).unwrap(), expected);
+
+    let help = Command::new(bin).arg("--help").output().unwrap();
+    assert!(String::from_utf8_lossy(&help.stdout)
+        .contains("inferprobe export-csv <trace.json> [--out <path.csv>]"));
+    let _ = [trace, out].iter().map(std::fs::remove_file).count();
+}
