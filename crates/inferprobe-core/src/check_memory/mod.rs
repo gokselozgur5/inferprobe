@@ -1,5 +1,7 @@
 //! Trace memory growth and peak RSS gating for leak detection.
 
+mod format;
+
 use crate::trace::Span;
 
 /// Aggregated RSS memory profile and threshold evaluation across a trace.
