@@ -1388,3 +1388,44 @@ fn test_cli_group_by_sort_modes_chrome_and_errors() {
         .map(std::fs::remove_file)
         .count();
 }
+
+#[test]
+fn test_cli_tail_latency_text_json_ndjson_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let (trace, ndjson) = (
+        tmp.join("inferprobe_tail_trace.json"),
+        tmp.join("inferprobe_tail_spans.ndjson"),
+    );
+    std::fs::write(&trace, r#"{"spans":[{"name":"prep","stage":"in","start_us":0,"duration_us":1000},{"name":"matmul","stage":"gpu","start_us":1000,"duration_us":1000},{"name":"matmul","stage":"gpu","start_us":2000,"duration_us":3000},{"name":"matmul","stage":"gpu","start_us":5000,"duration_us":5000},{"name":"post","stage":"out","start_us":10000,"duration_us":2500}]}"#).unwrap();
+    std::fs::write(&ndjson, "{\"name\":\"a\",\"stage\":\"s\",\"start_us\":0,\"duration_us\":1000}\n{\"name\":\"b\",\"stage\":\"s\",\"start_us\":1000,\"duration_us\":4000}\n{\"name\":\"a\",\"stage\":\"s\",\"start_us\":5000,\"duration_us\":3000}\n").unwrap();
+
+    let text_out = Command::new(bin)
+        .args(["tail-latency", trace.to_str().unwrap(), "--limit", "2"])
+        .output()
+        .unwrap();
+    assert!(text_out.status.success());
+    let text = String::from_utf8_lossy(&text_out.stdout);
+    assert!(text.contains("inferprobe tail-latency (showing 2/3 span names, spans=5)"));
+    assert!(text
+        .contains("#1  p99=    4.960ms matmul [count=3, p50=3.000ms, p95=4.800ms, max=5.000ms]"));
+    assert!(
+        text.contains("#2  p99=    2.500ms post [count=1, p50=2.500ms, p95=2.500ms, max=2.500ms]")
+            && !text.contains("#3")
+    );
+
+    let json_out = Command::new(bin)
+        .args(["tail-latency", ndjson.to_str().unwrap(), "--json"])
+        .output()
+        .unwrap();
+    assert!(json_out.status.success());
+    let json = String::from_utf8_lossy(&json_out.stdout);
+    assert!(json.contains("\"total_spans\":3,\"unique_span_names\":2,\"limit\":10"));
+    assert!(json.contains("\"rank\":1,\"name\":\"b\",\"count\":1,\"p50_ms\":4.000,\"p95_ms\":4.000,\"p99_ms\":4.000,\"max_ms\":4.000"));
+    assert!(json.contains("\"rank\":2,\"name\":\"a\",\"count\":2,\"p50_ms\":2.000,\"p95_ms\":2.900,\"p99_ms\":2.980,\"max_ms\":3.000"));
+
+    let help = Command::new(bin).arg("--help").output().unwrap();
+    assert!(String::from_utf8_lossy(&help.stdout)
+        .contains("inferprobe tail-latency <trace.json> [--limit N] [--json]"));
+    let _ = [trace, ndjson].iter().map(std::fs::remove_file).count();
+}
