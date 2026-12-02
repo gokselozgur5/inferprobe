@@ -8,6 +8,7 @@ mod cmd_doctor;
 mod cmd_hud;
 mod cmd_hw;
 mod cmd_ingest;
+mod cmd_merge_traces;
 mod cmd_report;
 mod cmd_run;
 mod cmd_stats;
@@ -29,6 +30,7 @@ use cmd_doctor::exec_doctor;
 use cmd_hud::exec_hud;
 use cmd_hw::exec_hw;
 use cmd_ingest::exec_ingest;
+use cmd_merge_traces::exec_merge_traces;
 use cmd_report::exec_report;
 use cmd_run::exec_run;
 use cmd_stats::exec_stats;
@@ -67,6 +69,7 @@ fn main() {
         }
         Ok(CliCommand::DiffTraces(opts)) => exec_diff_traces(&opts),
         Ok(CliCommand::Inspect { file }) => exec_inspect(&file),
+        Ok(CliCommand::MergeTraces(opts)) => exec_merge_traces(&opts),
         Ok(CliCommand::Report {
             trace_file,
             out_file,
@@ -115,6 +118,9 @@ fn print_usage() {
     );
     println!("  inferprobe diff-traces <baseline.json> <candidate.json> [--limit N] [--json]");
     println!("  inferprobe inspect <trace.json>");
+    println!(
+        "  inferprobe merge-traces <input1.json> <input2.json> [more...] [--out <path>] [--json]"
+    );
     println!("  inferprobe report <trace.json> --out <report.html>");
     println!("  inferprobe ingest <spans.ndjson> --out <trace.json>");
     println!("  inferprobe run [--iterations N] [--out FILE] [--html FILE] -- <cmd> [args...]");
