@@ -26,6 +26,7 @@ pub mod tail_latency;
 pub mod telemetry;
 pub mod top;
 pub mod trace;
+pub mod validate;
 
 pub use budget::{evaluate_budget, BudgetCheck, BudgetPolicy, BudgetReport};
 pub use check_memory::{analyze_memory_growth, MemoryCheckReport};
@@ -62,6 +63,7 @@ pub use tail_latency::{tail_latency_by_name, SpanTailEntry, TailLatencyReport};
 pub use telemetry::{run_synthetic_pipeline, PipelineStageSpec, ProcessTelemetry};
 pub use top::{top_spans, TopSpanEntry, TopSpansReport};
 pub use trace::{Span, TraceSession};
+pub use validate::ValidateReport;
 
 /// Returns the inferprobe core version string.
 pub fn version() -> &'static str {
