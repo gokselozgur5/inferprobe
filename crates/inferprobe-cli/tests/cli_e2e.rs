@@ -1758,3 +1758,43 @@ fn test_cli_flame_fold_stdout_out_and_help() {
         .contains("inferprobe flame-fold <trace.json> [--out <path.folded>]"));
     let _ = [trace, out].iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_flame_fold_ndjson_chrome_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let files = ["in.ndjson", "chrome.json", "empty.json", "bad.json"]
+        .map(|n| tmp.join(format!("inferprobe_ff_{n}")));
+    let payloads = [
+        "{\"name\":\"z stage\",\"stage\":\"s\",\"start_us\":0,\"duration_us\":100}\n{\"name\":\"a\\tb\",\"stage\":\"s\",\"start_us\":100,\"duration_us\":200}\n{\"name\":\"a_b\",\"stage\":\"s\",\"start_us\":300,\"duration_us\":50}\n",
+        r#"{"traceEvents":[{"name":"beta","cat":"c","ph":"X","ts":0,"dur":300},{"name":"alpha","cat":"c","ph":"X","ts":300,"dur":150}]}"#,
+        r#"{"spans":[]}"#,
+        "{bad",
+    ];
+    for (p, s) in files.iter().zip(payloads) {
+        std::fs::write(p, s).unwrap();
+    }
+    let nd = files[0].to_str().unwrap();
+    let run = |a: &[&str]| Command::new(bin).args(a).output().unwrap();
+    assert_eq!(
+        String::from_utf8_lossy(&run(&["flame-fold", nd]).stdout),
+        "a_b 250\nz_stage 100\n"
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&run(&["flame-fold", files[1].to_str().unwrap()]).stdout),
+        "alpha 150\nbeta 300\n"
+    );
+    for bad_args in [
+        &["flame-fold"][..],
+        &["flame-fold", "missing_flame_fold_44.json"],
+        &["flame-fold", files[2].to_str().unwrap()],
+        &["flame-fold", files[3].to_str().unwrap()],
+        &["flame-fold", nd, "--bogus"],
+        &["flame-fold", nd, "--out"],
+        &["flame-fold", nd, "--out", "a", "--out", "b"],
+        &["flame-fold", nd, "extra.json"],
+    ] {
+        assert_eq!(run(bad_args).status.code(), Some(1));
+    }
+    let _ = files.iter().map(std::fs::remove_file).count();
+}
