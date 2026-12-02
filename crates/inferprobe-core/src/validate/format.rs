@@ -15,4 +15,18 @@ impl ValidateReport {
             self.valid, self.span_count, self.unique_names, error_json,
         )
     }
+
+    /// Formats the validation report as human-readable text.
+    pub fn to_text(&self) -> String {
+        match &self.error {
+            None => format!(
+                "inferprobe validate (spans={}, unique_names={})\nSTATUS: VALID\n",
+                self.span_count, self.unique_names,
+            ),
+            Some(err) => format!(
+                "inferprobe validate (spans={}, unique_names={})\nerror: {err}\nSTATUS: INVALID\n",
+                self.span_count, self.unique_names,
+            ),
+        }
+    }
 }
