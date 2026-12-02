@@ -2466,3 +2466,44 @@ fn test_cli_throughput_ndjson_chrome_and_errors() {
     }
     let _ = f.iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_cardinality_pass_breach_json_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let trace = std::env::temp_dir().join("inferprobe_cardinality_trace.json");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"beta","stage":"s","start_us":0,"duration_us":1000},{"name":"infer","stage":"s","start_us":1000,"duration_us":1000},{"name":"alpha","stage":"s","start_us":2000,"duration_us":1000},{"name":"infer","stage":"s","start_us":3000,"duration_us":1000},{"name":"beta","stage":"s","start_us":4000,"duration_us":1000},{"name":"alpha","stage":"s","start_us":5000,"duration_us":1000},{"name":"infer","stage":"s","start_us":6000,"duration_us":1000},{"name":"post","stage":"s","start_us":7000,"duration_us":1000}]}"#,
+    )
+    .unwrap();
+    let p = trace.to_str().unwrap();
+    let run = |a: &[&str]| Command::new(bin).args(a).output().unwrap();
+
+    let no_limit = run(&["cardinality", p, "--limit", "2", "--json"]);
+    assert!(no_limit.status.success());
+    assert!(String::from_utf8_lossy(&no_limit.stdout).contains(
+        "\"passed\":true,\"total_spans\":8,\"unique_names\":4,\"max_unique\":null,\"limit\":2,\"top_names\":[{\"name\":\"infer\",\"count\":3},{\"name\":\"alpha\",\"count\":2}]"
+    ));
+
+    let pass_text = run(&["cardinality", p, "--max-unique", "4", "--limit", "1"]);
+    assert!(pass_text.status.success());
+    let pass_out = String::from_utf8_lossy(&pass_text.stdout);
+    assert!(pass_out.contains("inferprobe cardinality (showing 1/4 unique names, spans=8)"));
+    assert!(pass_out.contains("#1       3x infer"));
+    assert!(pass_out.contains("STATUS: PASSED (unique_names=4 <= max_unique=4)"));
+
+    let fail_json = run(&["cardinality", p, "--max-unique", "3", "--json"]);
+    assert_eq!(fail_json.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&fail_json.stdout)
+        .contains("\"passed\":false,\"total_spans\":8,\"unique_names\":4,\"max_unique\":3"));
+
+    let fail_text = run(&["cardinality", p, "--max-unique", "3"]);
+    assert_eq!(fail_text.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&fail_text.stdout)
+        .contains("STATUS: FAILED (unique_names=4 > max_unique=3)"));
+
+    let help = run(&["--help"]);
+    assert!(String::from_utf8_lossy(&help.stdout)
+        .contains("inferprobe cardinality <trace.json> [--max-unique N] [--limit M] [--json]"));
+    let _ = std::fs::remove_file(&trace);
+}
