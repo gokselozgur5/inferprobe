@@ -3127,3 +3127,45 @@ fn test_cli_check_total_pass_fail_json_text_and_help() {
         .contains("inferprobe check-total <trace.json> --max-total-ms X [--json]"));
     let _ = std::fs::remove_file(trace);
 }
+
+#[test]
+fn test_cli_check_total_ndjson_and_chrome() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let (ndjson, chrome) = (
+        tmp.join("inferprobe_check_total_in.ndjson"),
+        tmp.join("inferprobe_check_total_ch.json"),
+    );
+    std::fs::write(&ndjson, "{\"name\":\"prep\",\"stage\":\"in\",\"start_us\":0,\"duration_us\":1500}\n{\"name\":\"gpu\",\"stage\":\"m\",\"start_us\":1500,\"duration_us\":2000}\n").unwrap();
+    std::fs::write(&chrome, r#"{"traceEvents":[{"name":"a","cat":"c","ph":"X","ts":0,"dur":0},{"name":"b","cat":"c","ph":"X","ts":0,"dur":0}]}"#).unwrap();
+
+    let nd = Command::new(bin)
+        .args([
+            "check-total",
+            ndjson.to_str().unwrap(),
+            "--max-total-ms",
+            "3.0",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(nd.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&nd.stdout)
+        .contains(r#""passed":false,"span_count":2,"total_duration_ms":3.500,"wall_clock_ms":3.500,"max_total_ms":3.000"#));
+
+    let ch = Command::new(bin)
+        .args([
+            "check-total",
+            chrome.to_str().unwrap(),
+            "--max-total-ms",
+            "0",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(ch.status.success());
+    assert!(String::from_utf8_lossy(&ch.stdout)
+        .contains(r#""passed":true,"span_count":2,"total_duration_ms":0.000,"wall_clock_ms":0.000,"max_total_ms":0.000"#));
+
+    let _ = [ndjson, chrome].iter().map(std::fs::remove_file).count();
+}
