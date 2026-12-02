@@ -1,5 +1,9 @@
 //! Deterministic execution trace slicing by microsecond `start_us` window.
 
+mod format;
+
+pub use format::format_sliced_spans_json;
+
 use crate::trace::Span;
 
 /// Inclusive `[start_us, end_us]` microsecond window bounds for slicing spans.
