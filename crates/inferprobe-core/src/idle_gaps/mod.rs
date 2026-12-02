@@ -1,6 +1,8 @@
 //! Deterministic idle-gap detection between merged execution trace intervals.
 
 mod format;
+#[cfg(test)]
+mod tests;
 
 use crate::trace::Span;
 
