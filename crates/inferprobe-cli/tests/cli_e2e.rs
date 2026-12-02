@@ -3169,3 +3169,39 @@ fn test_cli_check_total_ndjson_and_chrome() {
 
     let _ = [ndjson, chrome].iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_check_total_error_cases() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let f = ["ok.json", "em.json", "bad.json"].map(|n| tmp.join(format!("inferprobe_ct_{n}")));
+    let raw = [
+        r#"{"spans":[{"name":"a","stage":"s","start_us":0,"duration_us":100}]}"#,
+        r#"{"spans":[]}"#,
+        "{bad",
+    ];
+    for (path, body) in f.iter().zip(raw) {
+        std::fs::write(path, body).unwrap();
+    }
+    let p: Vec<_> = f.iter().map(|x| x.to_str().unwrap()).collect();
+    let m = "--max-total-ms";
+    for args in [
+        &["check-total"][..],
+        &["check-total", p[0]],
+        &["check-total", "missing_ct_72.json", m, "5"],
+        &["check-total", p[1], m, "5"],
+        &["check-total", p[2], m, "5"],
+        &["check-total", p[0], m, "-1"],
+        &["check-total", p[0], m, "NaN"],
+        &["check-total", p[0], m, "1", m, "2"],
+        &["check-total", p[0], m, "1", "--json", "--json"],
+        &["check-total", p[0], m, "1", "--bogus"],
+        &["check-total", p[0], p[1], m, "1"],
+    ] {
+        assert_eq!(
+            Command::new(bin).args(args).status().unwrap().code(),
+            Some(1)
+        );
+    }
+    let _ = f.iter().map(std::fs::remove_file).count();
+}
