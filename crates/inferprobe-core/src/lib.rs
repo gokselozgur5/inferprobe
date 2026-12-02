@@ -32,7 +32,7 @@ pub mod trace;
 pub mod validate;
 
 pub use budget::{evaluate_budget, BudgetCheck, BudgetPolicy, BudgetReport};
-pub use check_diff::{CheckDiffReport, SpanRegression};
+pub use check_diff::{check_diff_regressions, CheckDiffReport, SpanRegression};
 pub use check_memory::{analyze_memory_growth, MemoryCheckReport};
 pub use check_trace::{check_trace_outliers, SpanViolation, TraceCheckReport};
 pub use compare::{
