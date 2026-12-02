@@ -1,6 +1,8 @@
 //! Deterministic span name prefix normalization for execution traces.
 
 mod format;
+#[cfg(test)]
+mod tests;
 
 pub use format::format_renamed_spans_json;
 
