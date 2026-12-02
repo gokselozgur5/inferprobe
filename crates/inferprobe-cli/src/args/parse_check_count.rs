@@ -71,4 +71,32 @@ mod tests {
             })
         );
     }
+
+    #[test]
+    fn test_parse_check_count_rejects_invalid_inputs() {
+        for bad in [
+            &[][..],
+            &["t.json"],
+            &["t.json", "--json"],
+            &["--min", "1"],
+            &["t.json", "--min"],
+            &["t.json", "--max"],
+            &["t.json", "--min", "0"],
+            &["t.json", "--max", "0"],
+            &["t.json", "--min", "-1"],
+            &["t.json", "--max", "1.5"],
+            &["t.json", "--min", "abc"],
+            &["t.json", "--min", "5", "--max", "2"],
+            &["t.json", "--min", "1", "--min", "2"],
+            &["t.json", "--max", "1", "--max", "2"],
+            &["t.json", "--min", "1", "--json", "--json"],
+            &["t.json", "--min", "1", "--bogus"],
+            &["a.json", "b.json", "--min", "1"],
+        ] {
+            assert!(
+                parse_check_count(&s(bad)).is_err(),
+                "expected err for {bad:?}"
+            );
+        }
+    }
 }
