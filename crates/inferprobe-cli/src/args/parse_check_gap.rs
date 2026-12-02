@@ -70,4 +70,27 @@ mod tests {
             })
         );
     }
+
+    #[test]
+    fn test_parse_check_gap_rejects_invalid_inputs() {
+        for bad in [
+            &[][..],
+            &["t.json"],
+            &["--max-gap-ms", "1.0"],
+            &["t.json", "--max-gap-ms"],
+            &["t.json", "--max-gap-ms", "-0.1"],
+            &["t.json", "--max-gap-ms", "NaN"],
+            &["t.json", "--max-gap-ms", "inf"],
+            &["t.json", "--max-gap-ms", "abc"],
+            &["t.json", "--max-gap-ms", "1", "--max-gap-ms", "2"],
+            &["t.json", "--max-gap-ms", "1", "--json", "--json"],
+            &["t.json", "--max-gap-ms", "1", "--bogus"],
+            &["a.json", "b.json", "--max-gap-ms", "1"],
+        ] {
+            assert!(
+                parse_check_gap(&s(bad)).is_err(),
+                "expected err for {bad:?}"
+            );
+        }
+    }
 }
