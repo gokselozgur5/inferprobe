@@ -1,5 +1,7 @@
 //! Per-span-name latency percentiles and histogram distribution for execution traces.
 
+mod format;
+
 use crate::stats::{build_histogram_buckets_with_bins, compute_latency_stats, HistogramBucket};
 use crate::trace::Span;
 
