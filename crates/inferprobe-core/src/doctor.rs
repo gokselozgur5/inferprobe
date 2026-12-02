@@ -1,6 +1,15 @@
 //! Host hardware, telemetry, and GPU tool readiness checks.
 
+use crate::hw::HardwareSnapshot;
 use crate::trace::escape_json;
+
+/// Result of probing optional GPU CLI tooling on the host.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum GpuToolProbe {
+    NvidiaActive(String),
+    NvidiaNoGpu,
+    Unavailable,
+}
 
 /// Readiness severity level for a single doctor check.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,6 +39,15 @@ pub struct DoctorCheck {
 }
 
 impl DoctorCheck {
+    /// Creates a new readiness check entry.
+    pub fn new(name: impl Into<String>, status: CheckStatus, detail: impl Into<String>) -> Self {
+        Self {
+            name: name.into(),
+            status,
+            detail: detail.into(),
+        }
+    }
+
     /// Serializes this check item to a JSON object string.
     pub fn to_json(&self) -> String {
         format!(
@@ -60,4 +78,26 @@ impl DoctorReport {
             items.join(","),
         )
     }
+}
+
+/// Evaluates GPU tooling availability with Apple Silicon and CPU fallbacks.
+pub fn evaluate_gpu_check(hw: &HardwareSnapshot, gpu: &GpuToolProbe) -> DoctorCheck {
+    let is_apple_silicon =
+        hw.platform.starts_with("macos-aarch64") || hw.cpu_model.contains("Apple");
+    let (status, detail) = match gpu {
+        GpuToolProbe::NvidiaActive(info) => (CheckStatus::Pass, info.as_str()),
+        GpuToolProbe::NvidiaNoGpu => (
+            CheckStatus::Warn,
+            "nvidia-smi present without active GPU; using CPU fallback",
+        ),
+        GpuToolProbe::Unavailable if is_apple_silicon => (
+            CheckStatus::Warn,
+            "nvidia-smi not found; Apple Silicon CPU fallback active",
+        ),
+        GpuToolProbe::Unavailable => (
+            CheckStatus::Warn,
+            "nvidia-smi not found; using CPU fallback",
+        ),
+    };
+    DoctorCheck::new("gpu_tools", status, detail)
 }
