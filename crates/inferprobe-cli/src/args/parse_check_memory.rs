@@ -63,3 +63,65 @@ pub fn parse_check_memory(args: &[String]) -> Result<CheckMemoryArgs, String> {
         json,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::args::{parse_cli_args, CliCommand};
+
+    fn s(items: &[&str]) -> Vec<String> {
+        items.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn test_parse_check_memory_valid_flags_and_dispatch() {
+        let one = parse_check_memory(&s(&["t.json", "--max-rss-mb", "32.5"])).unwrap();
+        assert_eq!(one.max_rss_kb, Some(33_280));
+        assert!(one.max_growth_kb.is_none() && !one.json);
+
+        let full = parse_cli_args(&s(&[
+            "inferprobe",
+            "check-memory",
+            "--json",
+            "--max-growth-mb",
+            "4",
+            "t.json",
+            "--max-rss-mb",
+            "64",
+        ]))
+        .unwrap();
+        assert_eq!(
+            full,
+            CliCommand::CheckMemory(CheckMemoryArgs {
+                trace_file: "t.json".into(),
+                max_rss_kb: Some(65_536),
+                max_growth_kb: Some(4_096),
+                json: true,
+            })
+        );
+    }
+
+    #[test]
+    fn test_parse_check_memory_rejects_invalid_inputs() {
+        for bad in [
+            &[][..],
+            &["t.json"],
+            &["t.json", "--json"],
+            &["--max-rss-mb", "5"],
+            &["t.json", "--max-rss-mb"],
+            &["t.json", "--max-growth-mb", "-1"],
+            &["t.json", "--max-rss-mb", "NaN"],
+            &["t.json", "--max-rss-mb", "1e20"],
+            &["t.json", "--max-rss-mb", "1", "--max-rss-mb", "2"],
+            &["t.json", "--max-growth-mb", "1", "--max-growth-mb", "2"],
+            &["t.json", "--max-rss-mb", "1", "--json", "--json"],
+            &["t.json", "--max-rss-mb", "1", "--bogus"],
+            &["a.json", "b.json", "--max-rss-mb", "1"],
+        ] {
+            assert!(
+                parse_check_memory(&s(bad)).is_err(),
+                "expected err for {bad:?}"
+            );
+        }
+    }
+}
