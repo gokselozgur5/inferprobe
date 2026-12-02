@@ -47,3 +47,31 @@ fn test_analyze_cardinality_counts_tie_break_limit_and_gate() {
         1
     );
 }
+
+#[test]
+fn test_cardinality_validation_and_formatters() {
+    assert!(analyze_cardinality(&[], None, 10).is_err());
+    assert!(analyze_cardinality(&[], Some(5), 10).is_err());
+    assert!(analyze_cardinality(&[span("a")], None, 0).is_err());
+    assert!(analyze_cardinality(&[span("a")], Some(0), 10).is_err());
+
+    let spans = vec![span("req\"1"), span("req\"1"), span("b")];
+    let no_gate = analyze_cardinality(&spans, None, 10).unwrap();
+    assert_eq!(
+        no_gate.to_json(),
+        "{\"passed\":true,\"total_spans\":3,\"unique_names\":2,\"max_unique\":null,\"limit\":10,\"top_names\":[{\"name\":\"req\\\"1\",\"count\":2},{\"name\":\"b\",\"count\":1}]}"
+    );
+    assert!(!no_gate.to_text().contains("STATUS:"));
+
+    let pass = analyze_cardinality(&spans, Some(2), 1).unwrap();
+    let pass_text = pass.to_text();
+    assert!(pass_text.contains("inferprobe cardinality (showing 1/2 unique names, spans=3)"));
+    assert!(pass_text.contains("#1       2x req\"1"));
+    assert!(pass_text.contains("STATUS: PASSED (unique_names=2 <= max_unique=2)"));
+
+    let fail = analyze_cardinality(&spans, Some(1), 10).unwrap();
+    assert!(!fail.passed && fail.to_json().contains("\"passed\":false"));
+    assert!(fail
+        .to_text()
+        .contains("STATUS: FAILED (unique_names=2 > max_unique=1)"));
+}
