@@ -1641,3 +1641,40 @@ fn test_cli_validate_chrome_invalid_traces_and_bad_flags() {
     }
     let _ = files.iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_timeline_text_json_ndjson_and_help() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let (trace, ndjson) = (
+        tmp.join("inferprobe_timeline_trace.json"),
+        tmp.join("inferprobe_timeline_spans.ndjson"),
+    );
+    std::fs::write(&trace, r#"{"spans":[{"name":"a","stage":"s","start_us":0,"duration_us":4000},{"name":"b","stage":"s","start_us":1000,"duration_us":3000},{"name":"c","stage":"s","start_us":2000,"duration_us":3000}]}"#).unwrap();
+    std::fs::write(&ndjson, "{\"name\":\"x\",\"stage\":\"s\",\"start_us\":0,\"duration_us\":1000}\n{\"name\":\"y\",\"stage\":\"s\",\"start_us\":1000,\"duration_us\":3000}\n").unwrap();
+
+    let text_out = Command::new(bin)
+        .args(["timeline", trace.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(text_out.status.success());
+    let text = String::from_utf8_lossy(&text_out.stdout);
+    assert!(text.contains("inferprobe timeline (spans=3, window=0..5000us)"));
+    assert!(text.contains("wall_clock: 5.000ms | total_span: 10.000ms | concurrency: 2.000x"));
+
+    let json_out = Command::new(bin)
+        .args(["timeline", ndjson.to_str().unwrap(), "--json"])
+        .output()
+        .unwrap();
+    assert!(json_out.status.success());
+    assert_eq!(
+        String::from_utf8_lossy(&json_out.stdout).trim(),
+        "{\"span_count\":2,\"min_start_us\":0,\"max_end_us\":4000,\"wall_clock_ms\":4.000,\"total_span_ms\":4.000,\"concurrency_factor\":1.000}"
+    );
+
+    let help = Command::new(bin).arg("--help").output().unwrap();
+    assert!(
+        String::from_utf8_lossy(&help.stdout).contains("inferprobe timeline <trace.json> [--json]")
+    );
+    let _ = [trace, ndjson].iter().map(std::fs::remove_file).count();
+}
