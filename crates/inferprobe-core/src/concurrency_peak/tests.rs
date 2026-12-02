@@ -48,3 +48,43 @@ fn test_analyze_concurrency_peak_ties_and_zero_duration_spans() {
     let pulse_rep = analyze_concurrency_peak(&overlap_zero, None).unwrap();
     assert_eq!((pulse_rep.peak_concurrent, pulse_rep.peak_at_us), (2, 500));
 }
+
+#[test]
+fn test_concurrency_peak_gating_validation_and_formatters() {
+    assert!(analyze_concurrency_peak(&[], None).is_err());
+    assert!(analyze_concurrency_peak(&[], Some(2)).is_err());
+    assert!(analyze_concurrency_peak(&[span("a", 0, 10)], Some(0)).is_err());
+
+    let spans = vec![span("a", 0, 100), span("b", 50, 100), span("c", 75, 50)];
+    let pass_exact = analyze_concurrency_peak(&spans, Some(3)).unwrap();
+    assert!(pass_exact.passed);
+    assert_eq!(
+        pass_exact.to_json(),
+        "{\"passed\":true,\"total_spans\":3,\"peak_concurrent\":3,\"peak_at_us\":75,\"max_concurrent\":3}"
+    );
+    assert!(pass_exact
+        .to_text()
+        .contains("STATUS: PASSED (peak_concurrent=3 <= max_concurrent=3)"));
+
+    let fail = analyze_concurrency_peak(&spans, Some(2)).unwrap();
+    assert!(!fail.passed);
+    assert!(fail
+        .to_text()
+        .contains("STATUS: FAILED (peak_concurrent=3 > max_concurrent=2)"));
+
+    let no_limit = analyze_concurrency_peak(
+        &[
+            span("m", u64::MAX - 5, 100),
+            span("n", u64::MAX - 2, 100),
+            span("p", u64::MAX, 10),
+        ],
+        None,
+    )
+    .unwrap();
+    assert_eq!(
+        (no_limit.peak_concurrent, no_limit.peak_at_us),
+        (2, u64::MAX - 2)
+    );
+    assert!(no_limit.to_json().contains("\"max_concurrent\":null"));
+    assert!(!no_limit.to_text().contains("STATUS:"));
+}
