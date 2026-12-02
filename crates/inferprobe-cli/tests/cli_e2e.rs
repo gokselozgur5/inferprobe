@@ -1208,3 +1208,74 @@ fn test_cli_check_memory_pass_json_and_help() {
     ));
     let _ = [trace, ndjson].iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_check_memory_breaches_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let chrome = tmp.join("inferprobe_mem_chrome.json");
+    let zero = tmp.join("inferprobe_mem_zero.json");
+    let bad = tmp.join("inferprobe_mem_bad.json");
+    std::fs::write(
+        &chrome,
+        r#"{"traceEvents":[{"name":"init","cat":"c","ph":"X","ts":0,"dur":1000,"args":{"rss_kb":8192}},{"name":"leak","cat":"c","ph":"X","ts":1000,"dur":1000,"args":{"rss_kb":40960}}]}"#,
+    )
+    .unwrap();
+    std::fs::write(
+        &zero,
+        r#"{"spans":[{"name":"z","stage":"s","start_us":0,"duration_us":100,"rss_kb":0}]}"#,
+    )
+    .unwrap();
+    std::fs::write(&bad, "{bad").unwrap();
+
+    let breach = Command::new(bin)
+        .args([
+            "check-memory",
+            chrome.to_str().unwrap(),
+            "--max-rss-mb",
+            "32",
+            "--max-growth-mb",
+            "8",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(breach.status.code(), Some(1));
+    let json = String::from_utf8_lossy(&breach.stdout);
+    assert!(
+        json.contains("\"passed\":false")
+            && json.contains("peak_rss_kb 40960KB > 32768KB")
+            && json.contains("growth_kb 32768KB > 8192KB")
+    );
+
+    let fail_text = Command::new(bin)
+        .args([
+            "check-memory",
+            chrome.to_str().unwrap(),
+            "--max-growth-mb",
+            "8",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(fail_text.status.code(), Some(1));
+    assert!(
+        String::from_utf8_lossy(&fail_text.stdout).contains("[FAIL] growth_kb 32768KB > 8192KB")
+    );
+
+    let ch = chrome.to_str().unwrap();
+    for bad_args in [
+        &["check-memory", "missing_mem_32.json", "--max-rss-mb", "8"][..],
+        &["check-memory", zero.to_str().unwrap(), "--max-rss-mb", "8"],
+        &["check-memory", bad.to_str().unwrap(), "--max-rss-mb", "8"],
+        &["check-memory", ch],
+        &["check-memory", ch, "--max-growth-mb", "-1"],
+        &["check-memory", ch, "--max-rss-mb", "NaN"],
+        &["check-memory", ch, "--max-rss-mb", "8", "--bogus"],
+    ] {
+        assert_eq!(
+            Command::new(bin).args(bad_args).status().unwrap().code(),
+            Some(1)
+        );
+    }
+    let _ = [chrome, zero, bad].iter().map(std::fs::remove_file).count();
+}
