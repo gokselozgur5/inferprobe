@@ -9,7 +9,7 @@ Deterministic Edge AI, GPU & Pipeline Profiler with Latency Percentiles, Memory 
 - **Structured Tracing**: Pipeline stage spans with Chrome Trace Event format export (`chrome://tracing` or Perfetto).
 - **CI Regression Gate**: Automated pass/fail policy evaluation comparing baseline and current run metrics.
 - **Wave 2 Telemetry & Reporting**: Zero-dep NDJSON span ingestion, HTML/SVG flamegraphs & latency dashboards, host/GPU telemetry, and subprocess benchmarking.
-- **CLI Suite**: Easy-to-use subcommands: `bench`, `cardinality`, `compare`, `concurrency-peak`, `diff-traces`, `export-csv`, `filter-trace`, `flame-fold`, `gaps`, `group-by`, `merge-traces`, `rename-spans`, `sample`, `slice-trace`, `sort-trace`, `span-histogram`, `budget`, `check-diff`, `check-memory`, `check-names`, `check-order`, `check-trace`, `inspect`, `report`, `ingest`, `run`, `hw`, `doctor`, `stats`, `summary`, `tail-latency`, `throughput`, `timeline`, `top`, `validate`, and `hud`.
+- **CLI Suite**: Easy-to-use subcommands: `bench`, `cardinality`, `compare`, `concurrency-peak`, `diff-traces`, `export-csv`, `filter-trace`, `flame-fold`, `gaps`, `group-by`, `merge-traces`, `rename-spans`, `sample`, `slice-trace`, `sort-trace`, `span-histogram`, `budget`, `check-diff`, `check-gap`, `check-memory`, `check-names`, `check-order`, `check-trace`, `inspect`, `report`, `ingest`, `run`, `hw`, `doctor`, `stats`, `summary`, `tail-latency`, `throughput`, `timeline`, `top`, `validate`, and `hud`.
 
 ## Workspace Crates
 
@@ -111,6 +111,9 @@ cargo run -p inferprobe-cli -- concurrency-peak trace.json --max-concurrent 4 --
 
 # Detect and rank idle gaps between merged active span intervals
 cargo run -p inferprobe-cli -- gaps trace.json --min-gap-ms 1.0 --limit 10 --json
+
+# Gate merged idle stalls between active spans against a maximum millisecond ceiling
+cargo run -p inferprobe-cli -- check-gap trace.json --max-gap-ms 5.0 --json
 
 # Measure trace ops/sec throughput and optionally gate against a minimum floor
 cargo run -p inferprobe-cli -- throughput trace.json --min-ops-sec 500 --json
