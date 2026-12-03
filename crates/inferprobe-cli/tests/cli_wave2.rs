@@ -452,3 +452,23 @@ fn test_cli_sample_e2e_pass_and_out_file() {
     let written = fs::read_to_string(&out).unwrap();
     assert!(written.contains("\"name\":\"s0\"") && !written.contains("\"name\":\"s1\"") && written.contains("\"name\":\"s2\""));
 }
+
+#[test]
+fn test_cli_sample_e2e_error_handling() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir().join("inferprobe_sample_err");
+    let _ = fs::create_dir_all(&tmp);
+    let trace = tmp.join("sample_err.json");
+    fs::write(&trace, r#"{"spans":[{"name":"a","stage":"s","start_us":0,"duration_us":10}]}"#).unwrap();
+
+    assert!(!Command::new(bin)
+        .args(["sample", trace.to_str().unwrap(), "--every", "0"])
+        .status()
+        .expect("exec sample zero every")
+        .success());
+    assert!(!Command::new(bin)
+        .args(["sample", trace.to_str().unwrap()])
+        .status()
+        .expect("exec sample missing every")
+        .success());
+}
