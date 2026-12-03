@@ -3499,3 +3499,22 @@ fn test_cli_summary_json_output() {
     assert!(s.contains("\"span_count\":1") || s.contains("\"total_spans\":1"));
     let _ = std::fs::remove_file(&trace);
 }
+
+#[test]
+fn test_cli_summary_text_output() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let trace = std::env::temp_dir().join("inferprobe_summary_text.json");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"infer","stage":"gpu","start_us":0,"duration_us":2500}]}"#,
+    )
+    .unwrap();
+    let out = Command::new(bin)
+        .args(["summary", trace.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let s = String::from_utf8_lossy(&out.stdout);
+    assert!(s.contains("inferprobe summary") || s.contains("2.500"));
+    let _ = std::fs::remove_file(&trace);
+}
