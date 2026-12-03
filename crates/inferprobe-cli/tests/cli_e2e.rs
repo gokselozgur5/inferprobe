@@ -3755,3 +3755,22 @@ fn test_cli_sort_trace_error_handling() {
         assert_eq!(Command::new(bin).args(args).status().unwrap().code(), Some(1));
     }
 }
+
+#[test]
+fn test_cli_slice_trace_json_output() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let trace = std::env::temp_dir().join("inferprobe_slice_json.json");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"a","stage":"in","start_us":0,"duration_us":100},{"name":"b","stage":"gpu","start_us":500,"duration_us":200}]}"#,
+    )
+    .unwrap();
+    let out = Command::new(bin)
+        .args(["slice-trace", trace.to_str().unwrap(), "--start-us", "400", "--json"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let s = String::from_utf8_lossy(&out.stdout);
+    assert!(s.contains("\"matched_spans\":1"));
+    let _ = std::fs::remove_file(&trace);
+}
