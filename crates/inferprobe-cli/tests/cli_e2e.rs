@@ -3743,3 +3743,15 @@ fn test_cli_sort_trace_out_file() {
     assert!(saved.find("early").unwrap() < saved.find("late").unwrap());
     let _ = [trace, out_file].iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_sort_trace_error_handling() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    for args in [
+        &["sort-trace"][..],
+        &["sort-trace", "missing_sort_file.json"],
+        &["sort-trace", "missing_sort_file.json", "--bogus"],
+    ] {
+        assert_eq!(Command::new(bin).args(args).status().unwrap().code(), Some(1));
+    }
+}
