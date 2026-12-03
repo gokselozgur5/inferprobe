@@ -628,3 +628,24 @@ fn test_cli_group_by_e2e_error_handling() {
         .expect("exec group-by missing arg")
         .success());
 }
+
+#[test]
+fn test_cli_tail_latency_e2e_json_output() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir().join("inferprobe_tail_json");
+    let _ = fs::create_dir_all(&tmp);
+    let trace = tmp.join("tail.json");
+    fs::write(
+        &trace,
+        r#"{"spans":[{"name":"fast","stage":"s","start_us":0,"duration_us":100},{"name":"slow","stage":"s","start_us":100,"duration_us":9000}]}"#,
+    )
+    .unwrap();
+
+    let out = Command::new(bin)
+        .args(["tail-latency", trace.to_str().unwrap(), "--json"])
+        .output()
+        .expect("exec tail-latency");
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("slow"));
+}
