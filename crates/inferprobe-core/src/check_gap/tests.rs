@@ -117,3 +117,19 @@ fn test_check_gap_single_span_and_zero_duration() {
     assert_eq!(zero_dur.exceeding_gap_count, 1);
     assert!((zero_dur.max_observed_gap_ms - 1.0).abs() < 1e-9);
 }
+
+#[test]
+fn test_check_gap_unsorted_spans_and_sub_ms_threshold() {
+    let spans = vec![
+        span("late", 3_000, 500),
+        span("early", 0, 500),
+        span("mid", 1_000, 500),
+    ];
+    let report = check_max_idle_gap(&spans, 1.0).unwrap();
+    assert!(!report.passed);
+    assert_eq!(report.gap_count, 2);
+    assert_eq!(report.exceeding_gap_count, 1);
+    assert!((report.max_observed_gap_ms - 1.5).abs() < 1e-9);
+    assert_eq!(report.exceeding_gaps[0].start_us, 1_500);
+    assert_eq!(report.exceeding_gaps[0].end_us, 3_000);
+}
