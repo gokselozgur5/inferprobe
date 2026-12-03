@@ -751,3 +751,24 @@ fn test_cli_throughput_e2e_threshold_pass_and_fail() {
         .expect("exec throughput fail")
         .success());
 }
+
+#[test]
+fn test_cli_throughput_e2e_text_output() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir().join("inferprobe_tp_text");
+    let _ = fs::create_dir_all(&tmp);
+    let trace = tmp.join("tp_text.json");
+    fs::write(
+        &trace,
+        r#"{"spans":[{"name":"a","stage":"s","start_us":0,"duration_us":1000}]}"#,
+    )
+    .unwrap();
+
+    let out = Command::new(bin)
+        .args(["throughput", trace.to_str().unwrap()])
+        .output()
+        .expect("exec throughput text");
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(!stdout.trim().is_empty());
+}
