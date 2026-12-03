@@ -167,3 +167,38 @@ fn test_cli_check_gap_e2e_pass_fail_and_errors() {
         .expect("exec check-gap bad");
     assert!(!bad.success());
 }
+
+#[test]
+fn test_cli_check_order_e2e_pass_fail_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir().join("inferprobe_check_order_e2e");
+    let _ = fs::create_dir_all(&tmp);
+    let ordered = tmp.join("ordered.json");
+    let unordered = tmp.join("unordered.json");
+    fs::write(
+        &ordered,
+        r#"{"spans":[{"name":"a","stage":"s","start_us":10,"duration_us":5},{"name":"b","stage":"s","start_us":20,"duration_us":5}]}"#,
+    )
+    .unwrap();
+    fs::write(
+        &unordered,
+        r#"{"spans":[{"name":"a","stage":"s","start_us":20,"duration_us":5},{"name":"b","stage":"s","start_us":10,"duration_us":5}]}"#,
+    )
+    .unwrap();
+
+    assert!(Command::new(bin)
+        .args(["check-order", ordered.to_str().unwrap()])
+        .status()
+        .expect("exec check-order pass")
+        .success());
+    assert!(!Command::new(bin)
+        .args(["check-order", unordered.to_str().unwrap()])
+        .status()
+        .expect("exec check-order fail")
+        .success());
+    assert!(!Command::new(bin)
+        .args(["check-order", tmp.join("missing.json").to_str().unwrap()])
+        .status()
+        .expect("exec check-order missing")
+        .success());
+}
