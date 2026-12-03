@@ -231,3 +231,32 @@ fn test_cli_check_total_e2e_pass_fail_and_errors() {
         .expect("exec check-total bad")
         .success());
 }
+
+#[test]
+fn test_cli_check_count_e2e_pass_fail_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir().join("inferprobe_check_count_e2e");
+    let _ = fs::create_dir_all(&tmp);
+    let trace = tmp.join("count_trace.json");
+    fs::write(
+        &trace,
+        r#"{"spans":[{"name":"a","stage":"s","start_us":0,"duration_us":10},{"name":"b","stage":"s","start_us":10,"duration_us":10}]}"#,
+    )
+    .unwrap();
+
+    assert!(Command::new(bin)
+        .args(["check-count", trace.to_str().unwrap(), "--min", "2", "--max", "2"])
+        .status()
+        .expect("exec check-count pass")
+        .success());
+    assert!(!Command::new(bin)
+        .args(["check-count", trace.to_str().unwrap(), "--min", "3"])
+        .status()
+        .expect("exec check-count fail")
+        .success());
+    assert!(!Command::new(bin)
+        .args(["check-count", trace.to_str().unwrap()])
+        .status()
+        .expect("exec check-count missing bounds")
+        .success());
+}
