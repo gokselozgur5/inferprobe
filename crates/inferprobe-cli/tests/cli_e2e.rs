@@ -3346,3 +3346,39 @@ fn test_cli_check_count_error_cases() {
     }
     let _ = f.iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_check_memory_error_cases() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let f = ["ok.json", "no_rss.json", "bad.json"].map(|n| tmp.join(format!("inferprobe_cm_{n}")));
+    let raw = [
+        r#"{"spans":[{"name":"a","stage":"s","start_us":0,"duration_us":100,"rss_kb":2048}]}"#,
+        r#"{"spans":[{"name":"a","stage":"s","start_us":0,"duration_us":100,"rss_kb":0}]}"#,
+        "{bad",
+    ];
+    for (path, body) in f.iter().zip(raw) {
+        std::fs::write(path, body).unwrap();
+    }
+    let p: Vec<_> = f.iter().map(|x| x.to_str().unwrap()).collect();
+    for args in [
+        &["check-memory"][..],
+        &["check-memory", p[0]],
+        &["check-memory", "missing_cm_82.json", "--max-rss-kb", "4096"],
+        &["check-memory", p[1], "--max-rss-kb", "4096"],
+        &["check-memory", p[2], "--max-rss-kb", "4096"],
+        &["check-memory", p[0], "--max-rss-kb", "-1"],
+        &["check-memory", p[0], "--max-growth-kb", "-1"],
+        &["check-memory", p[0], "--max-rss-kb", "1024", "--max-rss-kb", "2048"],
+        &["check-memory", p[0], "--max-rss-kb", "4096", "--json", "--json"],
+        &["check-memory", p[0], "--max-rss-kb", "4096", "--bogus"],
+        &["check-memory", p[0], p[1], "--max-rss-kb", "4096"],
+    ] {
+        assert_eq!(
+            Command::new(bin).args(args).status().unwrap().code(),
+            Some(1),
+            "expected exit 1 for {args:?}"
+        );
+    }
+    let _ = f.iter().map(std::fs::remove_file).count();
+}
