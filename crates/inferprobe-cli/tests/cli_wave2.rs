@@ -493,3 +493,24 @@ fn test_cli_gaps_e2e_json_output() {
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("\"gap_ms\":5.0") || stdout.contains("5"));
 }
+
+#[test]
+fn test_cli_gaps_e2e_min_gap_and_limit() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir().join("inferprobe_gaps_filter");
+    let _ = fs::create_dir_all(&tmp);
+    let trace = tmp.join("gaps_filter.json");
+    fs::write(
+        &trace,
+        r#"{"spans":[{"name":"a","stage":"s","start_us":0,"duration_us":1000},{"name":"b","stage":"s","start_us":3000,"duration_us":1000},{"name":"c","stage":"s","start_us":14000,"duration_us":1000}]}"#,
+    )
+    .unwrap();
+
+    let out = Command::new(bin)
+        .args(["gaps", trace.to_str().unwrap(), "--min-gap-ms", "5", "--limit", "1", "--json"])
+        .output()
+        .expect("exec gaps filter");
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("\"b\"") && !stdout.contains("\"a\""));
+}
