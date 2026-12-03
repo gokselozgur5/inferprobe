@@ -116,3 +116,18 @@ fn test_filter_traces_zero_threshold_includes_zero_duration_spans() {
     .unwrap();
     assert_eq!(rep.matched_spans, 2);
 }
+
+#[test]
+fn test_filter_traces_case_sensitive_and_empty_match() {
+    let spans = sample_spans();
+    let rep = filter_traces(
+        &spans,
+        &FilterPolicy {
+            min_duration_ms: None,
+            name_contains: Some("POST".into()),
+        },
+    )
+    .unwrap();
+    assert_eq!(rep.matched_spans, 0);
+    assert_eq!(format_filtered_spans_json(&rep.spans), "[]");
+}
