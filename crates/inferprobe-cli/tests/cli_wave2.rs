@@ -649,3 +649,24 @@ fn test_cli_tail_latency_e2e_json_output() {
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("slow"));
 }
+
+#[test]
+fn test_cli_tail_latency_e2e_limit() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir().join("inferprobe_tail_limit");
+    let _ = fs::create_dir_all(&tmp);
+    let trace = tmp.join("tail_limit.json");
+    fs::write(
+        &trace,
+        r#"{"spans":[{"name":"fast","stage":"s","start_us":0,"duration_us":100},{"name":"mid","stage":"s","start_us":100,"duration_us":1000},{"name":"slow","stage":"s","start_us":1100,"duration_us":9000}]}"#,
+    )
+    .unwrap();
+
+    let out = Command::new(bin)
+        .args(["tail-latency", trace.to_str().unwrap(), "--limit", "1", "--json"])
+        .output()
+        .expect("exec tail-latency limit");
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("slow") && !stdout.contains("fast"));
+}
