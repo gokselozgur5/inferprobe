@@ -302,3 +302,27 @@ fn test_cli_slice_trace_e2e_error_handling() {
         .expect("exec slice-trace inverted bounds")
         .success());
 }
+
+#[test]
+fn test_cli_sort_trace_e2e_pass_and_out_file() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir().join("inferprobe_sort_trace_e2e");
+    let _ = fs::create_dir_all(&tmp);
+    let trace = tmp.join("sort_in.json");
+    let out = tmp.join("sort_out.json");
+    fs::write(
+        &trace,
+        r#"{"spans":[{"name":"b","stage":"s","start_us":50,"duration_us":5},{"name":"a","stage":"s","start_us":10,"duration_us":5}]}"#,
+    )
+    .unwrap();
+
+    let status = Command::new(bin)
+        .args(["sort-trace", trace.to_str().unwrap(), "--out", out.to_str().unwrap(), "--json"])
+        .status()
+        .expect("exec sort-trace");
+    assert!(status.success());
+    let written = fs::read_to_string(&out).unwrap();
+    let pos_a = written.find("\"name\":\"a\"").unwrap();
+    let pos_b = written.find("\"name\":\"b\"").unwrap();
+    assert!(pos_a < pos_b);
+}
