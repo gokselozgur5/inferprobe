@@ -3656,3 +3656,20 @@ fn test_cli_span_histogram_text_output() {
     assert!(s.contains("prep"));
     let _ = std::fs::remove_file(&trace);
 }
+
+#[test]
+fn test_cli_span_histogram_bins_flag() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let trace = std::env::temp_dir().join("inferprobe_hist_bins.json");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"op","stage":"gpu","start_us":0,"duration_us":1000},{"name":"op","stage":"gpu","start_us":1000,"duration_us":2000},{"name":"op","stage":"gpu","start_us":3000,"duration_us":3000}]}"#,
+    )
+    .unwrap();
+    let out = Command::new(bin)
+        .args(["span-histogram", trace.to_str().unwrap(), "--name", "op", "--bins", "3", "--json"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let _ = std::fs::remove_file(&trace);
+}
