@@ -136,3 +136,34 @@ fn test_cli_compare_failures_and_traces() {
         .expect("compare traces");
     assert!(status.success());
 }
+
+#[test]
+fn test_cli_check_gap_e2e_pass_fail_and_errors() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir().join("inferprobe_check_gap_e2e");
+    let _ = fs::create_dir_all(&tmp);
+    let trace = tmp.join("gap_trace.json");
+    fs::write(
+        &trace,
+        r#"{"spans":[{"name":"a","stage":"s","start_us":0,"duration_us":500},{"name":"b","stage":"s","start_us":2500,"duration_us":500}]}"#,
+    )
+    .unwrap();
+
+    let pass = Command::new(bin)
+        .args(["check-gap", trace.to_str().unwrap(), "--max-gap-ms", "2.0"])
+        .status()
+        .expect("exec check-gap pass");
+    assert!(pass.success());
+
+    let fail = Command::new(bin)
+        .args(["check-gap", trace.to_str().unwrap(), "--max-gap-ms", "1.0"])
+        .status()
+        .expect("exec check-gap fail");
+    assert!(!fail.success());
+
+    let bad = Command::new(bin)
+        .args(["check-gap", trace.to_str().unwrap(), "--max-gap-ms", "-1.0"])
+        .status()
+        .expect("exec check-gap bad");
+    assert!(!bad.success());
+}
