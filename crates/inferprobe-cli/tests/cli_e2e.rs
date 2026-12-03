@@ -3606,3 +3606,15 @@ fn test_cli_tail_latency_limit_flag() {
     assert!(s.contains("slow") && !s.contains("fast"));
     let _ = std::fs::remove_file(&trace);
 }
+
+#[test]
+fn test_cli_tail_latency_error_handling() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    for args in [
+        &["tail-latency"][..],
+        &["tail-latency", "missing_tail_file.json"],
+        &["tail-latency", "missing_tail_file.json", "--bogus"],
+    ] {
+        assert_eq!(Command::new(bin).args(args).status().unwrap().code(), Some(1));
+    }
+}
