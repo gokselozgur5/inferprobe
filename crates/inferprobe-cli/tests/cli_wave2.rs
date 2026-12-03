@@ -550,3 +550,24 @@ fn test_cli_gaps_e2e_error_handling() {
         .expect("exec gaps missing arg")
         .success());
 }
+
+#[test]
+fn test_cli_group_by_e2e_json_output() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir().join("inferprobe_group_by_json");
+    let _ = fs::create_dir_all(&tmp);
+    let trace = tmp.join("group_by.json");
+    fs::write(
+        &trace,
+        r#"{"spans":[{"name":"op_a","stage":"s","start_us":0,"duration_us":2000},{"name":"op_a","stage":"s","start_us":2000,"duration_us":3000},{"name":"op_b","stage":"s","start_us":5000,"duration_us":1000}]}"#,
+    )
+    .unwrap();
+
+    let out = Command::new(bin)
+        .args(["group-by", trace.to_str().unwrap(), "--json"])
+        .output()
+        .expect("exec group-by");
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("op_a") && stdout.contains("op_b"));
+}
