@@ -81,3 +81,15 @@ fn test_check_order_single_span_and_equal_timestamps() {
     assert_eq!(equal.total_spans, 3);
     assert_eq!(equal.violation_count, 0);
 }
+
+#[test]
+fn test_check_order_empty_rejection_and_multiple_violations() {
+    assert!(check_monotonic_order(&[]).is_err());
+
+    let spans = vec![span("s0", 300), span("s1", 200), span("s2", 100)];
+    let rep = check_monotonic_order(&spans).unwrap();
+    assert!(!rep.passed);
+    assert_eq!(rep.violation_count, 2);
+    assert_eq!(rep.violations[0].index, 1);
+    assert_eq!(rep.violations[1].index, 2);
+}
