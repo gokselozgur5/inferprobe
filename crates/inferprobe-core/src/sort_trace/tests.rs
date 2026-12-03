@@ -72,3 +72,12 @@ fn test_sort_trace_report_json_and_text_formatting() {
         "  #2 post\"1 [stage=out\\0, device=gpu:0, start=500us, duration=1.500ms, rss=4096kb]"
     ));
 }
+
+#[test]
+fn test_sort_trace_single_span_is_already_sorted() {
+    let spans = vec![Span::new("only", "s", 100, 50, "cpu", 0)];
+    let rep = sort_trace(&spans).unwrap();
+    assert_eq!(rep.total_spans, 1);
+    assert_eq!(rep.reordered_count, 0);
+    assert!(rep.was_already_sorted);
+}
