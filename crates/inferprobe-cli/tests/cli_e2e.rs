@@ -3468,3 +3468,15 @@ fn test_cli_validate_empty_trace() {
     assert!(!out.status.success());
     let _ = std::fs::remove_file(&trace);
 }
+
+#[test]
+fn test_cli_validate_error_handling() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    for args in [
+        &["validate"][..],
+        &["validate", "missing_validate_file.json"],
+        &["validate", "missing_validate_file.json", "--bogus"],
+    ] {
+        assert_eq!(Command::new(bin).args(args).status().unwrap().code(), Some(1));
+    }
+}
