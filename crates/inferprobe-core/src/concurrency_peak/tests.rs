@@ -88,3 +88,26 @@ fn test_concurrency_peak_gating_validation_and_formatters() {
     assert!(no_limit.to_json().contains("\"max_concurrent\":null"));
     assert!(!no_limit.to_text().contains("STATUS:"));
 }
+
+#[test]
+fn test_concurrency_peak_adjacent_zero_duration_and_rejections() {
+    assert!(analyze_concurrency_peak(&[], None).is_err());
+    assert!(analyze_concurrency_peak(&[span("a", 0, 10)], Some(0)).is_err());
+
+    let adjacent = analyze_concurrency_peak(
+        &[span("a", 0, 100), span("b", 100, 100), span("c", 200, 50)],
+        Some(1),
+    )
+    .unwrap();
+    assert!(adjacent.passed);
+    assert_eq!(adjacent.peak_concurrent, 1);
+    assert_eq!(adjacent.peak_at_us, 0);
+
+    let zero_dur = analyze_concurrency_peak(
+        &[span("z1", 50, 0), span("z2", 50, 0), span("a", 40, 20)],
+        Some(3),
+    )
+    .unwrap();
+    assert!(zero_dur.passed);
+    assert!(zero_dur.peak_concurrent >= 1);
+}
