@@ -3417,3 +3417,22 @@ fn test_cli_check_names_error_cases() {
     }
     let _ = f.iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_validate_json_output() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let trace = std::env::temp_dir().join("inferprobe_validate_json.json");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"prep","stage":"in","start_us":0,"duration_us":1000}]}"#,
+    )
+    .unwrap();
+    let out = Command::new(bin)
+        .args(["validate", trace.to_str().unwrap(), "--json"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let s = String::from_utf8_lossy(&out.stdout);
+    assert!(s.contains("\"valid\":true") && s.contains("\"span_count\":1"));
+    let _ = std::fs::remove_file(&trace);
+}
