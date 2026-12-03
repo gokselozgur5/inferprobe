@@ -3549,3 +3549,22 @@ fn test_cli_summary_error_handling() {
         assert_eq!(Command::new(bin).args(args).status().unwrap().code(), Some(1));
     }
 }
+
+#[test]
+fn test_cli_tail_latency_json_output() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let trace = std::env::temp_dir().join("inferprobe_tail_json.json");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"a","stage":"in","start_us":0,"duration_us":1000},{"name":"b","stage":"gpu","start_us":1000,"duration_us":5000}]}"#,
+    )
+    .unwrap();
+    let out = Command::new(bin)
+        .args(["tail-latency", trace.to_str().unwrap(), "--json"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let s = String::from_utf8_lossy(&out.stdout);
+    assert!(s.contains("\"p99_ms\"") || s.contains("\"spans\""));
+    let _ = std::fs::remove_file(&trace);
+}
