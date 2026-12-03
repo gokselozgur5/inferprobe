@@ -613,3 +613,18 @@ fn test_cli_group_by_e2e_text_output() {
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("alpha"));
 }
+
+#[test]
+fn test_cli_group_by_e2e_error_handling() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    assert!(!Command::new(bin)
+        .args(["group-by", "/nonexistent/trace_group_by.json"])
+        .status()
+        .expect("exec group-by missing file")
+        .success());
+    assert!(!Command::new(bin)
+        .args(["group-by"])
+        .status()
+        .expect("exec group-by missing arg")
+        .success());
+}
