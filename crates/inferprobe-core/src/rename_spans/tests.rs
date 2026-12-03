@@ -85,3 +85,11 @@ fn test_rename_spans_no_match_leaves_all_unchanged() {
     assert_eq!(rep.spans[0].name, "alpha");
     assert_eq!(rep.spans[1].name, "beta");
 }
+
+#[test]
+fn test_rename_spans_exact_prefix_match_replaces_entire_name() {
+    let spans = vec![Span::new("old", "s", 0, 10, "cpu", 0)];
+    let rep = rename_spans(&spans, "old", "new_name").unwrap();
+    assert_eq!(rep.renamed_count, 1);
+    assert_eq!(rep.spans[0].name, "new_name");
+}
