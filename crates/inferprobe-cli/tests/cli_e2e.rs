@@ -3812,3 +3812,15 @@ fn test_cli_slice_trace_window_bounds() {
     assert!(s.contains("\"matched_spans\":1"));
     let _ = std::fs::remove_file(&trace);
 }
+
+#[test]
+fn test_cli_slice_trace_error_handling() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    for args in [
+        &["slice-trace"][..],
+        &["slice-trace", "missing_slice_file.json"],
+        &["slice-trace", "missing_slice_file.json", "--bogus"],
+    ] {
+        assert_eq!(Command::new(bin).args(args).status().unwrap().code(), Some(1));
+    }
+}
