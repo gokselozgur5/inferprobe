@@ -3673,3 +3673,15 @@ fn test_cli_span_histogram_bins_flag() {
     assert!(out.status.success());
     let _ = std::fs::remove_file(&trace);
 }
+
+#[test]
+fn test_cli_span_histogram_error_handling() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    for args in [
+        &["span-histogram"][..],
+        &["span-histogram", "missing_hist_file.json"],
+        &["span-histogram", "missing_hist_file.json", "--name", "op", "--bogus"],
+    ] {
+        assert_eq!(Command::new(bin).args(args).status().unwrap().code(), Some(1));
+    }
+}
