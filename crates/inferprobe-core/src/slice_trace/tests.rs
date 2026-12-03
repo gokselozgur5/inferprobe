@@ -101,3 +101,22 @@ fn test_slice_trace_one_sided_bounds_zero_matches_and_formatters() {
         .to_text()
         .contains("matched=2/5, window=0us..500us, total_duration_ms=2.500"));
 }
+
+#[test]
+fn test_slice_trace_zero_start_and_zero_duration_spans() {
+    let spans = vec![
+        Span::new("z0", "cat", 0, 0, "cpu", 0),
+        Span::new("z1", "cat", 100, 0, "cpu", 0),
+    ];
+    let rep = slice_trace(
+        &spans,
+        &SlicePolicy {
+            start_us: Some(0),
+            end_us: Some(0),
+        },
+    )
+    .unwrap();
+    assert_eq!((rep.total_spans, rep.matched_spans), (2, 1));
+    assert_eq!(rep.total_duration_ms, 0.0);
+    assert_eq!(rep.spans[0].name, "z0");
+}
