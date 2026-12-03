@@ -84,3 +84,9 @@ fn test_check_count_exact_equality_and_empty_spans() {
     let empty_fail = check_span_count(&[], Some(1), None).unwrap();
     assert!(!empty_fail.passed);
 }
+
+#[test]
+fn test_check_count_rejects_inverted_bounds_and_missing_bounds() {
+    assert!(check_span_count(&spans(2), None, None).is_err());
+    assert!(check_span_count(&spans(2), Some(5), Some(3)).is_err());
+}
