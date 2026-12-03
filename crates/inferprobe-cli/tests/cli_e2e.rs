@@ -3537,3 +3537,15 @@ fn test_cli_summary_multi_span_aggregation() {
     assert!(s.contains("4.000") || s.contains("\"total_duration_ms\":4"));
     let _ = std::fs::remove_file(&trace);
 }
+
+#[test]
+fn test_cli_summary_error_handling() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    for args in [
+        &["summary"][..],
+        &["summary", "missing_summary_file.json"],
+        &["summary", "missing_summary_file.json", "--bogus"],
+    ] {
+        assert_eq!(Command::new(bin).args(args).status().unwrap().code(), Some(1));
+    }
+}
