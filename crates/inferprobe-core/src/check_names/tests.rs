@@ -65,3 +65,26 @@ fn test_check_names_report_json_and_text_formatting() {
     assert!(text.contains("[FAIL] #0 op\"dbg [stage=s\\1, device=gpu:0]: matched [dbg]"));
     assert!(text.contains("STATUS: FAILED (1/2 spans violated)"));
 }
+
+#[test]
+fn test_check_forbidden_names_case_and_boundary_matching() {
+    let spans = vec![
+        span("Debug_start", "in", "cpu"),
+        span("mid_debug_op", "gpu", "gpu:0"),
+        span("end_debug", "out", "cpu"),
+    ];
+    let rep = check_forbidden_names(&spans, &["debug".into()]).unwrap();
+    assert!(!rep.passed);
+    assert_eq!(rep.violations.len(), 2);
+    assert_eq!(rep.violations[0].index, 1);
+    assert_eq!(rep.violations[1].index, 2);
+
+    let untrimmed = check_forbidden_names(&spans, &["  Debug  ".into()]).unwrap();
+    assert!(untrimmed.passed);
+    assert!(untrimmed.violations.is_empty());
+
+    let exact_case = check_forbidden_names(&spans, &["Debug".into()]).unwrap();
+    assert!(!exact_case.passed);
+    assert_eq!(exact_case.violations.len(), 1);
+    assert_eq!(exact_case.violations[0].index, 0);
+}
