@@ -691,3 +691,18 @@ fn test_cli_tail_latency_e2e_text_output() {
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("tail_op"));
 }
+
+#[test]
+fn test_cli_tail_latency_e2e_error_handling() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    assert!(!Command::new(bin)
+        .args(["tail-latency", "/nonexistent/trace_tail.json"])
+        .status()
+        .expect("exec tail-latency missing file")
+        .success());
+    assert!(!Command::new(bin)
+        .args(["tail-latency"])
+        .status()
+        .expect("exec tail-latency missing arg")
+        .success());
+}
