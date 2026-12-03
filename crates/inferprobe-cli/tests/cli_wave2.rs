@@ -829,3 +829,18 @@ fn test_cli_timeline_e2e_text_output() {
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("render"));
 }
+
+#[test]
+fn test_cli_timeline_e2e_empty_trace() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir().join("inferprobe_tl_empty");
+    let _ = fs::create_dir_all(&tmp);
+    let trace = tmp.join("tl_empty.json");
+    fs::write(&trace, r#"{"spans":[]}"#).unwrap();
+
+    let out = Command::new(bin)
+        .args(["timeline", trace.to_str().unwrap(), "--json"])
+        .output()
+        .expect("exec timeline empty");
+    assert!(out.status.success());
+}
