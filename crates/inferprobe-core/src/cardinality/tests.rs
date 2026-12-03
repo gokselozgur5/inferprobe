@@ -75,3 +75,24 @@ fn test_cardinality_validation_and_formatters() {
         .to_text()
         .contains("STATUS: FAILED (unique_names=2 > max_unique=1)"));
 }
+
+#[test]
+fn test_cardinality_tie_break_and_limit_exceeding_unique() {
+    let spans = vec![span("z"), span("a"), span("m"), span("a"), span("z")];
+    let report = analyze_cardinality(&spans, Some(3), 10).unwrap();
+    assert!(report.passed);
+    assert_eq!(report.total_spans, 5);
+    assert_eq!(report.unique_names, 3);
+    assert_eq!(report.top_names.len(), 3);
+    assert_eq!(report.top_names[0].name, "a");
+    assert_eq!(report.top_names[0].count, 2);
+    assert_eq!(report.top_names[1].name, "z");
+    assert_eq!(report.top_names[1].count, 2);
+    assert_eq!(report.top_names[2].name, "m");
+    assert_eq!(report.top_names[2].count, 1);
+
+    let single = analyze_cardinality(&[span("only")], Some(1), 5).unwrap();
+    assert!(single.passed);
+    assert_eq!(single.unique_names, 1);
+    assert_eq!(single.top_names.len(), 1);
+}
