@@ -3568,3 +3568,22 @@ fn test_cli_tail_latency_json_output() {
     assert!(s.contains("\"p99_ms\"") || s.contains("\"spans\""));
     let _ = std::fs::remove_file(&trace);
 }
+
+#[test]
+fn test_cli_tail_latency_text_output() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let trace = std::env::temp_dir().join("inferprobe_tail_text.json");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"slow_op","stage":"gpu","start_us":0,"duration_us":4500}]}"#,
+    )
+    .unwrap();
+    let out = Command::new(bin)
+        .args(["tail-latency", trace.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let s = String::from_utf8_lossy(&out.stdout);
+    assert!(s.contains("slow_op") && s.contains("4.500"));
+    let _ = std::fs::remove_file(&trace);
+}
