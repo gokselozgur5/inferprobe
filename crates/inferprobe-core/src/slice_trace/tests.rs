@@ -120,3 +120,19 @@ fn test_slice_trace_zero_start_and_zero_duration_spans() {
     assert_eq!(rep.total_duration_ms, 0.0);
     assert_eq!(rep.spans[0].name, "z0");
 }
+
+#[test]
+fn test_slice_trace_empty_match_json_and_text_formatting() {
+    let spans = sample_spans();
+    let rep = slice_trace(
+        &spans,
+        &SlicePolicy {
+            start_us: Some(10000),
+            end_us: Some(20000),
+        },
+    )
+    .unwrap();
+    assert_eq!(rep.matched_spans, 0);
+    assert!(rep.to_json().contains("\"matched_spans\":0"));
+    assert!(rep.to_text().contains("matched=0/4"));
+}
