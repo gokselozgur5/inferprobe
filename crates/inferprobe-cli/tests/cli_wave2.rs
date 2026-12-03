@@ -326,3 +326,23 @@ fn test_cli_sort_trace_e2e_pass_and_out_file() {
     let pos_b = written.find("\"name\":\"b\"").unwrap();
     assert!(pos_a < pos_b);
 }
+
+#[test]
+fn test_cli_sort_trace_e2e_error_handling() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir().join("inferprobe_sort_trace_err");
+    let _ = fs::create_dir_all(&tmp);
+    let empty_trace = tmp.join("sort_empty.json");
+    fs::write(&empty_trace, r#"{"spans":[]}"#).unwrap();
+
+    assert!(!Command::new(bin)
+        .args(["sort-trace", empty_trace.to_str().unwrap()])
+        .status()
+        .expect("exec sort-trace empty")
+        .success());
+    assert!(!Command::new(bin)
+        .args(["sort-trace", tmp.join("missing.json").to_str().unwrap()])
+        .status()
+        .expect("exec sort-trace missing")
+        .success());
+}
