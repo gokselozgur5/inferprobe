@@ -922,3 +922,18 @@ fn test_cli_top_e2e_text_output() {
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("top_op"));
 }
+
+#[test]
+fn test_cli_top_e2e_error_handling() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    assert!(!Command::new(bin)
+        .args(["top", "/nonexistent/trace_top.json"])
+        .status()
+        .expect("exec top missing file")
+        .success());
+    assert!(!Command::new(bin)
+        .args(["top"])
+        .status()
+        .expect("exec top missing arg")
+        .success());
+}
