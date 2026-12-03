@@ -282,3 +282,23 @@ fn test_cli_slice_trace_e2e_pass_and_out_file() {
     let written = fs::read_to_string(&out).unwrap();
     assert!(written.contains("\"name\":\"a\"") && !written.contains("\"name\":\"b\""));
 }
+
+#[test]
+fn test_cli_slice_trace_e2e_error_handling() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir().join("inferprobe_slice_trace_err");
+    let _ = fs::create_dir_all(&tmp);
+    let trace = tmp.join("slice_err.json");
+    fs::write(&trace, r#"{"spans":[{"name":"a","stage":"s","start_us":10,"duration_us":5}]}"#).unwrap();
+
+    assert!(!Command::new(bin)
+        .args(["slice-trace", trace.to_str().unwrap()])
+        .status()
+        .expect("exec slice-trace missing bounds")
+        .success());
+    assert!(!Command::new(bin)
+        .args(["slice-trace", trace.to_str().unwrap(), "--start-us", "50", "--end-us", "10"])
+        .status()
+        .expect("exec slice-trace inverted bounds")
+        .success());
+}
