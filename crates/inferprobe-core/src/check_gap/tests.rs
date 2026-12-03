@@ -101,3 +101,19 @@ fn test_check_gap_exact_boundary_and_multiple_exceeding_gaps() {
     assert_eq!(multi.exceeding_gaps[1].rank, 2);
     assert!((multi.exceeding_gaps[1].gap_ms - 1.0).abs() < 1e-9);
 }
+
+#[test]
+fn test_check_gap_single_span_and_zero_duration() {
+    let single = check_max_idle_gap(&[span("only", 100, 0)], 0.0).unwrap();
+    assert!(single.passed);
+    assert_eq!(single.total_spans, 1);
+    assert_eq!(single.gap_count, 0);
+    assert_eq!(single.exceeding_gap_count, 0);
+    assert!((single.max_observed_gap_ms - 0.0).abs() < 1e-9);
+
+    let zero_dur = check_max_idle_gap(&[span("a", 0, 0), span("b", 1_000, 0)], 0.5).unwrap();
+    assert!(!zero_dur.passed);
+    assert_eq!(zero_dur.gap_count, 1);
+    assert_eq!(zero_dur.exceeding_gap_count, 1);
+    assert!((zero_dur.max_observed_gap_ms - 1.0).abs() < 1e-9);
+}
