@@ -86,3 +86,14 @@ fn test_sample_report_json_and_text_formatting() {
         "  #2 tail [stage=out, device=npu:0, start=2010us, duration=2.500ms, rss=2048kb]"
     ));
 }
+
+#[test]
+fn test_sample_spans_every_one_preserves_all() {
+    let spans = vec![
+        Span::new("a", "s", 0, 100, "cpu", 0),
+        Span::new("b", "s", 100, 200, "cpu", 0),
+    ];
+    let rep = sample_spans(&spans, 1).unwrap();
+    assert_eq!((rep.total_spans, rep.sampled_spans), (2, 2));
+    assert_eq!(rep.spans, spans);
+}
