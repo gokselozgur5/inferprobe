@@ -901,3 +901,24 @@ fn test_cli_top_e2e_limit() {
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("big") && !stdout.contains("small"));
 }
+
+#[test]
+fn test_cli_top_e2e_text_output() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir().join("inferprobe_top_text");
+    let _ = fs::create_dir_all(&tmp);
+    let trace = tmp.join("top_text.json");
+    fs::write(
+        &trace,
+        r#"{"spans":[{"name":"top_op","stage":"s","start_us":0,"duration_us":2500}]}"#,
+    )
+    .unwrap();
+
+    let out = Command::new(bin)
+        .args(["top", trace.to_str().unwrap()])
+        .output()
+        .expect("exec top text");
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("top_op"));
+}
