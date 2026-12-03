@@ -772,3 +772,18 @@ fn test_cli_throughput_e2e_text_output() {
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(!stdout.trim().is_empty());
 }
+
+#[test]
+fn test_cli_throughput_e2e_error_handling() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    assert!(!Command::new(bin)
+        .args(["throughput", "/nonexistent/trace_tp.json"])
+        .status()
+        .expect("exec throughput missing file")
+        .success());
+    assert!(!Command::new(bin)
+        .args(["throughput"])
+        .status()
+        .expect("exec throughput missing arg")
+        .success());
+}
