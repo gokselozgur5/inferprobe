@@ -3793,3 +3793,22 @@ fn test_cli_slice_trace_text_output() {
     assert!(s.contains("slice-trace") || s.contains("1/1"));
     let _ = std::fs::remove_file(&trace);
 }
+
+#[test]
+fn test_cli_slice_trace_window_bounds() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let trace = std::env::temp_dir().join("inferprobe_slice_win.json");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"a","stage":"in","start_us":0,"duration_us":100},{"name":"b","stage":"gpu","start_us":200,"duration_us":100},{"name":"c","stage":"out","start_us":600,"duration_us":100}]}"#,
+    )
+    .unwrap();
+    let out = Command::new(bin)
+        .args(["slice-trace", trace.to_str().unwrap(), "--start-us", "150", "--end-us", "400", "--json"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let s = String::from_utf8_lossy(&out.stdout);
+    assert!(s.contains("\"matched_spans\":1"));
+    let _ = std::fs::remove_file(&trace);
+}
