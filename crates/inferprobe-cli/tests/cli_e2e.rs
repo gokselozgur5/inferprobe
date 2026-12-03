@@ -3685,3 +3685,22 @@ fn test_cli_span_histogram_error_handling() {
         assert_eq!(Command::new(bin).args(args).status().unwrap().code(), Some(1));
     }
 }
+
+#[test]
+fn test_cli_sort_trace_json_output() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let trace = std::env::temp_dir().join("inferprobe_sort_json.json");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"second","stage":"gpu","start_us":200,"duration_us":500},{"name":"first","stage":"in","start_us":50,"duration_us":300}]}"#,
+    )
+    .unwrap();
+    let out = Command::new(bin)
+        .args(["sort-trace", trace.to_str().unwrap(), "--json"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let s = String::from_utf8_lossy(&out.stdout);
+    assert!(s.find("first").unwrap() < s.find("second").unwrap());
+    let _ = std::fs::remove_file(&trace);
+}
