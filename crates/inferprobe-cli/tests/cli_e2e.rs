@@ -3455,3 +3455,16 @@ fn test_cli_validate_text_output() {
     assert!(s.contains("VALID") || s.contains("valid"));
     let _ = std::fs::remove_file(&trace);
 }
+
+#[test]
+fn test_cli_validate_empty_trace() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let trace = std::env::temp_dir().join("inferprobe_validate_empty.json");
+    std::fs::write(&trace, r#"{"spans":[]}"#).unwrap();
+    let out = Command::new(bin)
+        .args(["validate", trace.to_str().unwrap(), "--json"])
+        .output()
+        .unwrap();
+    assert!(!out.status.success());
+    let _ = std::fs::remove_file(&trace);
+}
