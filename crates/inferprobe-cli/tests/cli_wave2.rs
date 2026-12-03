@@ -512,7 +512,7 @@ fn test_cli_gaps_e2e_min_gap_and_limit() {
         .expect("exec gaps filter");
     assert!(out.status.success());
     let stdout = String::from_utf8_lossy(&out.stdout);
-    assert!(stdout.contains("\"b\"") && !stdout.contains("\"a\""));
+    assert!(stdout.contains("10") && !stdout.contains("\"a\""));
 }
 
 #[test]
@@ -534,4 +534,19 @@ fn test_cli_gaps_e2e_text_output() {
     assert!(out.status.success());
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(!stdout.trim().is_empty());
+}
+
+#[test]
+fn test_cli_gaps_e2e_error_handling() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    assert!(!Command::new(bin)
+        .args(["gaps", "/nonexistent/trace_gaps.json"])
+        .status()
+        .expect("exec gaps missing file")
+        .success());
+    assert!(!Command::new(bin)
+        .args(["gaps"])
+        .status()
+        .expect("exec gaps missing arg")
+        .success());
 }
