@@ -3382,3 +3382,38 @@ fn test_cli_check_memory_error_cases() {
     }
     let _ = f.iter().map(std::fs::remove_file).count();
 }
+
+#[test]
+fn test_cli_check_names_error_cases() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir();
+    let f = ["ok.json", "em.json", "bad.json"].map(|n| tmp.join(format!("inferprobe_cn_{n}")));
+    let raw = [
+        r#"{"spans":[{"name":"a","stage":"s","start_us":0,"duration_us":100}]}"#,
+        r#"{"spans":[]}"#,
+        "{bad",
+    ];
+    for (path, body) in f.iter().zip(raw) {
+        std::fs::write(path, body).unwrap();
+    }
+    let p: Vec<_> = f.iter().map(|x| x.to_str().unwrap()).collect();
+    for args in [
+        &["check-names"][..],
+        &["check-names", p[0]],
+        &["check-names", "missing_cn_82.json", "--forbid", "dbg"],
+        &["check-names", p[1], "--forbid", "dbg"],
+        &["check-names", p[2], "--forbid", "dbg"],
+        &["check-names", p[0], "--forbid", ""],
+        &["check-names", p[0], "--forbid", "   "],
+        &["check-names", p[0], "--forbid", "dbg", "--json", "--json"],
+        &["check-names", p[0], "--forbid", "dbg", "--bogus"],
+        &["check-names", p[0], p[1], "--forbid", "dbg"],
+    ] {
+        assert_eq!(
+            Command::new(bin).args(args).status().unwrap().code(),
+            Some(1),
+            "expected exit 1 for {args:?}"
+        );
+    }
+    let _ = f.iter().map(std::fs::remove_file).count();
+}
