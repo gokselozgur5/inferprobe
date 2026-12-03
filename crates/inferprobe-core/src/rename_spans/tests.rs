@@ -73,3 +73,15 @@ fn test_rename_span_prefixes_strip_noop_zero_match_and_formatters() {
         text.contains("#1 prep [stage=input, device=cpu, start=0us, duration=0.500ms, rss=1024kb]")
     );
 }
+
+#[test]
+fn test_rename_spans_no_match_leaves_all_unchanged() {
+    let spans = vec![
+        Span::new("alpha", "s", 0, 10, "cpu", 0),
+        Span::new("beta", "s", 10, 10, "cpu", 0),
+    ];
+    let rep = rename_spans(&spans, "gamma_", "delta_").unwrap();
+    assert_eq!((rep.renamed_count, rep.unchanged_count), (0, 2));
+    assert_eq!(rep.spans[0].name, "alpha");
+    assert_eq!(rep.spans[1].name, "beta");
+}
