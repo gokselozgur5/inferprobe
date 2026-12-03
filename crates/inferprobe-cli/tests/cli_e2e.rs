@@ -3634,7 +3634,7 @@ fn test_cli_span_histogram_json_output() {
         .unwrap();
     assert!(out.status.success());
     let s = String::from_utf8_lossy(&out.stdout);
-    assert!(s.contains("\"span_name\":\"infer\"") || s.contains("\"bins\""));
+    assert!(s.contains("\"name\":\"infer\"") || s.contains("\"buckets\""));
     let _ = std::fs::remove_file(&trace);
 }
 
