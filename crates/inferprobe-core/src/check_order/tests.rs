@@ -68,3 +68,16 @@ fn test_check_order_report_json_and_text_formatting() {
     assert!(text.contains("[FAIL] #1 op\"\\skew: start_us 300 < prev_start_us 500"));
     assert!(text.contains("STATUS: FAILED (1/2 spans out of order)"));
 }
+
+#[test]
+fn test_check_order_single_span_and_equal_timestamps() {
+    let single = check_monotonic_order(&[span("only", 42)]).unwrap();
+    assert!(single.passed);
+    assert_eq!(single.total_spans, 1);
+    assert_eq!(single.violation_count, 0);
+
+    let equal = check_monotonic_order(&[span("a", 100), span("b", 100), span("c", 100)]).unwrap();
+    assert!(equal.passed);
+    assert_eq!(equal.total_spans, 3);
+    assert_eq!(equal.violation_count, 0);
+}
