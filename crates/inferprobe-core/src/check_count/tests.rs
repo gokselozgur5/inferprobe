@@ -70,3 +70,17 @@ fn test_check_count_report_json_and_text_formatters() {
         .to_text()
         .contains("STATUS: FAILED (span_count=5 > max=4)"));
 }
+
+#[test]
+fn test_check_count_exact_equality_and_empty_spans() {
+    let exact = check_span_count(&spans(3), Some(3), Some(3)).unwrap();
+    assert!(exact.passed);
+    assert_eq!(exact.span_count, 3);
+
+    let empty_ok = check_span_count(&[], Some(0), Some(0)).unwrap();
+    assert!(empty_ok.passed);
+    assert_eq!(empty_ok.span_count, 0);
+
+    let empty_fail = check_span_count(&[], Some(1), None).unwrap();
+    assert!(!empty_fail.passed);
+}
