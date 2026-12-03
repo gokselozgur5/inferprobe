@@ -410,3 +410,23 @@ fn test_cli_rename_spans_e2e_pass_and_out_file() {
     let written = fs::read_to_string(&out).unwrap();
     assert!(written.contains("\"name\":\"v2_prep\"") && written.contains("\"name\":\"keep\""));
 }
+
+#[test]
+fn test_cli_rename_spans_e2e_error_handling() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir().join("inferprobe_rename_spans_err");
+    let _ = fs::create_dir_all(&tmp);
+    let trace = tmp.join("rename_err.json");
+    fs::write(&trace, r#"{"spans":[{"name":"a","stage":"s","start_us":0,"duration_us":10}]}"#).unwrap();
+
+    assert!(!Command::new(bin)
+        .args(["rename-spans", trace.to_str().unwrap(), "--from", "", "--to", "x"])
+        .status()
+        .expect("exec rename-spans empty from")
+        .success());
+    assert!(!Command::new(bin)
+        .args(["rename-spans", trace.to_str().unwrap(), "--from", "a"])
+        .status()
+        .expect("exec rename-spans missing to")
+        .success());
+}

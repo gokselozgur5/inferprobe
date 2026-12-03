@@ -80,7 +80,7 @@ fn test_rename_spans_no_match_leaves_all_unchanged() {
         Span::new("alpha", "s", 0, 10, "cpu", 0),
         Span::new("beta", "s", 10, 10, "cpu", 0),
     ];
-    let rep = rename_spans(&spans, "gamma_", "delta_").unwrap();
+    let rep = rename_span_prefixes(&spans, "gamma_", "delta_").unwrap();
     assert_eq!((rep.renamed_count, rep.unchanged_count), (0, 2));
     assert_eq!(rep.spans[0].name, "alpha");
     assert_eq!(rep.spans[1].name, "beta");
@@ -89,7 +89,7 @@ fn test_rename_spans_no_match_leaves_all_unchanged() {
 #[test]
 fn test_rename_spans_exact_prefix_match_replaces_entire_name() {
     let spans = vec![Span::new("old", "s", 0, 10, "cpu", 0)];
-    let rep = rename_spans(&spans, "old", "new_name").unwrap();
+    let rep = rename_span_prefixes(&spans, "old", "new_name").unwrap();
     assert_eq!(rep.renamed_count, 1);
     assert_eq!(rep.spans[0].name, "new_name");
 }
