@@ -808,3 +808,24 @@ fn test_cli_timeline_e2e_json_output() {
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("stage1") && stdout.contains("stage2"));
 }
+
+#[test]
+fn test_cli_timeline_e2e_text_output() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir().join("inferprobe_tl_text");
+    let _ = fs::create_dir_all(&tmp);
+    let trace = tmp.join("tl_text.json");
+    fs::write(
+        &trace,
+        r#"{"spans":[{"name":"render","stage":"s","start_us":0,"duration_us":1500}]}"#,
+    )
+    .unwrap();
+
+    let out = Command::new(bin)
+        .args(["timeline", trace.to_str().unwrap()])
+        .output()
+        .expect("exec timeline text");
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("render"));
+}
