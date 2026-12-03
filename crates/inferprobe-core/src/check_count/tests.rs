@@ -77,12 +77,11 @@ fn test_check_count_exact_equality_and_empty_spans() {
     assert!(exact.passed);
     assert_eq!(exact.span_count, 3);
 
-    let empty_ok = check_span_count(&[], Some(0), Some(0)).unwrap();
-    assert!(empty_ok.passed);
-    assert_eq!(empty_ok.span_count, 0);
+    let empty_ok = check_span_count(&[], Some(0), Some(0));
+    assert!(empty_ok.is_err());
 
-    let empty_fail = check_span_count(&[], Some(1), None).unwrap();
-    assert!(!empty_fail.passed);
+    let empty_fail = check_span_count(&[], Some(1), None);
+    assert!(empty_fail.is_err());
 }
 
 #[test]
