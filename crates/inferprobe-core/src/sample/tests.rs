@@ -97,3 +97,14 @@ fn test_sample_spans_every_one_preserves_all() {
     assert_eq!((rep.total_spans, rep.sampled_spans), (2, 2));
     assert_eq!(rep.spans, spans);
 }
+
+#[test]
+fn test_sample_spans_stride_larger_than_len_keeps_first() {
+    let spans = vec![
+        Span::new("first", "s", 0, 100, "cpu", 0),
+        Span::new("second", "s", 100, 200, "cpu", 0),
+    ];
+    let rep = sample_spans(&spans, 10).unwrap();
+    assert_eq!((rep.total_spans, rep.sampled_spans), (2, 1));
+    assert_eq!(rep.spans[0].name, "first");
+}
