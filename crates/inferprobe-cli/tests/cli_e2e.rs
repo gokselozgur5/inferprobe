@@ -3587,3 +3587,22 @@ fn test_cli_tail_latency_text_output() {
     assert!(s.contains("slow_op") && s.contains("4.500"));
     let _ = std::fs::remove_file(&trace);
 }
+
+#[test]
+fn test_cli_tail_latency_limit_flag() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let trace = std::env::temp_dir().join("inferprobe_tail_limit.json");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"fast","stage":"in","start_us":0,"duration_us":100},{"name":"mid","stage":"in","start_us":100,"duration_us":500},{"name":"slow","stage":"gpu","start_us":600,"duration_us":2000}]}"#,
+    )
+    .unwrap();
+    let out = Command::new(bin)
+        .args(["tail-latency", trace.to_str().unwrap(), "--limit", "1", "--json"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let s = String::from_utf8_lossy(&out.stdout);
+    assert!(s.contains("slow") && !s.contains("fast"));
+    let _ = std::fs::remove_file(&trace);
+}
