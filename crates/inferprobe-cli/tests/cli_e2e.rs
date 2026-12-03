@@ -3436,3 +3436,22 @@ fn test_cli_validate_json_output() {
     assert!(s.contains("\"valid\":true") && s.contains("\"span_count\":1"));
     let _ = std::fs::remove_file(&trace);
 }
+
+#[test]
+fn test_cli_validate_text_output() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let trace = std::env::temp_dir().join("inferprobe_validate_text.json");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"infer","stage":"gpu","start_us":0,"duration_us":2000}]}"#,
+    )
+    .unwrap();
+    let out = Command::new(bin)
+        .args(["validate", trace.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let s = String::from_utf8_lossy(&out.stdout);
+    assert!(s.contains("VALID") || s.contains("valid"));
+    let _ = std::fs::remove_file(&trace);
+}
