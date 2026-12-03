@@ -260,3 +260,25 @@ fn test_cli_check_count_e2e_pass_fail_and_errors() {
         .expect("exec check-count missing bounds")
         .success());
 }
+
+#[test]
+fn test_cli_slice_trace_e2e_pass_and_out_file() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir().join("inferprobe_slice_trace_e2e");
+    let _ = fs::create_dir_all(&tmp);
+    let trace = tmp.join("slice_in.json");
+    let out = tmp.join("slice_out.json");
+    fs::write(
+        &trace,
+        r#"{"spans":[{"name":"a","stage":"s","start_us":10,"duration_us":5},{"name":"b","stage":"s","start_us":50,"duration_us":5}]}"#,
+    )
+    .unwrap();
+
+    let status = Command::new(bin)
+        .args(["slice-trace", trace.to_str().unwrap(), "--start-us", "0", "--end-us", "20", "--out", out.to_str().unwrap(), "--json"])
+        .status()
+        .expect("exec slice-trace");
+    assert!(status.success());
+    let written = fs::read_to_string(&out).unwrap();
+    assert!(written.contains("\"name\":\"a\"") && !written.contains("\"name\":\"b\""));
+}
