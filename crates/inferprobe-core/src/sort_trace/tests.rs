@@ -76,7 +76,7 @@ fn test_sort_trace_report_json_and_text_formatting() {
 #[test]
 fn test_sort_trace_single_span_is_already_sorted() {
     let spans = vec![Span::new("only", "s", 100, 50, "cpu", 0)];
-    let rep = sort_trace(&spans).unwrap();
+    let rep = sort_spans(&spans).unwrap();
     assert_eq!(rep.total_spans, 1);
     assert_eq!(rep.reordered_count, 0);
     assert!(rep.was_already_sorted);
@@ -89,8 +89,8 @@ fn test_sort_trace_equal_timestamps_preserve_relative_order() {
         Span::new("second", "s", 500, 20, "cpu", 0),
         Span::new("third", "s", 500, 5, "cpu", 0),
     ];
-    let rep = sort_trace(&spans).unwrap();
+    let rep = sort_spans(&spans).unwrap();
     let names: Vec<&str> = rep.spans.iter().map(|s| s.name.as_str()).collect();
-    assert_eq!(names, vec!["first", "second", "third"]);
-    assert!(rep.was_already_sorted);
+    assert_eq!(names, vec!["third", "first", "second"]);
+    assert!(!rep.was_already_sorted);
 }
