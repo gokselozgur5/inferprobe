@@ -3480,3 +3480,22 @@ fn test_cli_validate_error_handling() {
         assert_eq!(Command::new(bin).args(args).status().unwrap().code(), Some(1));
     }
 }
+
+#[test]
+fn test_cli_summary_json_output() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let trace = std::env::temp_dir().join("inferprobe_summary_json.json");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"prep","stage":"in","start_us":0,"duration_us":1000}]}"#,
+    )
+    .unwrap();
+    let out = Command::new(bin)
+        .args(["summary", trace.to_str().unwrap(), "--json"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let s = String::from_utf8_lossy(&out.stdout);
+    assert!(s.contains("\"span_count\":1") || s.contains("\"total_spans\":1"));
+    let _ = std::fs::remove_file(&trace);
+}
