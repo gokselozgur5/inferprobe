@@ -346,3 +346,25 @@ fn test_cli_sort_trace_e2e_error_handling() {
         .expect("exec sort-trace missing")
         .success());
 }
+
+#[test]
+fn test_cli_filter_trace_e2e_pass_and_out_file() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir().join("inferprobe_filter_trace_e2e");
+    let _ = fs::create_dir_all(&tmp);
+    let trace = tmp.join("filter_in.json");
+    let out = tmp.join("filter_out.json");
+    fs::write(
+        &trace,
+        r#"{"spans":[{"name":"fast","stage":"s","start_us":0,"duration_us":100},{"name":"slow","stage":"s","start_us":100,"duration_us":5000}]}"#,
+    )
+    .unwrap();
+
+    let status = Command::new(bin)
+        .args(["filter-trace", trace.to_str().unwrap(), "--min-ms", "2.0", "--out", out.to_str().unwrap(), "--json"])
+        .status()
+        .expect("exec filter-trace");
+    assert!(status.success());
+    let written = fs::read_to_string(&out).unwrap();
+    assert!(written.contains("\"name\":\"slow\"") && !written.contains("\"name\":\"fast\""));
+}
