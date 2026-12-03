@@ -3518,3 +3518,22 @@ fn test_cli_summary_text_output() {
     assert!(s.contains("inferprobe summary") || s.contains("2.500"));
     let _ = std::fs::remove_file(&trace);
 }
+
+#[test]
+fn test_cli_summary_multi_span_aggregation() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let trace = std::env::temp_dir().join("inferprobe_summary_multi.json");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"a","stage":"in","start_us":0,"duration_us":1000},{"name":"b","stage":"gpu","start_us":1000,"duration_us":3000}]}"#,
+    )
+    .unwrap();
+    let out = Command::new(bin)
+        .args(["summary", trace.to_str().unwrap(), "--json"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let s = String::from_utf8_lossy(&out.stdout);
+    assert!(s.contains("4.000") || s.contains("\"total_duration_ms\":4"));
+    let _ = std::fs::remove_file(&trace);
+}
