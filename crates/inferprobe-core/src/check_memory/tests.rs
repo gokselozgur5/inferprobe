@@ -71,3 +71,19 @@ fn test_memory_check_report_json_and_text_formatting() {
     assert!(bad_text.contains("[FAIL] growth_kb 4096KB > 1024KB"));
     assert!(bad_text.contains("STATUS: FAILED (1 violations)"));
 }
+
+#[test]
+fn test_analyze_memory_growth_exact_boundaries_and_single_span() {
+    let single = vec![span("only", 50, 8192)];
+    let rep_single = analyze_memory_growth(&single, Some(8192), Some(0)).unwrap();
+    assert!(rep_single.passed);
+    assert_eq!(rep_single.growth_kb, 0);
+    assert_eq!(rep_single.peak_rss_kb, 8192);
+    assert!(rep_single.violations.is_empty());
+
+    let exact_pair = vec![span("s1", 10, 4096), span("s2", 20, 6144)];
+    let rep_exact = analyze_memory_growth(&exact_pair, Some(6144), Some(2048)).unwrap();
+    assert!(rep_exact.passed);
+    assert_eq!(rep_exact.growth_kb, 2048);
+    assert!(rep_exact.violations.is_empty());
+}
