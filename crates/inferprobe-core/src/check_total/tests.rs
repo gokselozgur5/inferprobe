@@ -83,3 +83,12 @@ fn test_check_total_overlapping_spans_exceeds_wall_clock() {
     assert!((rep.total_duration_ms - 4.0).abs() < 1e-9);
     assert!((rep.wall_clock_ms - 2.5).abs() < 1e-9);
 }
+
+#[test]
+fn test_check_total_negative_zero_budget_and_pass_text() {
+    let pass = check_total_duration(&[span("a", 0, 0)], -0.0).unwrap();
+    assert!(pass.passed);
+    assert!((pass.max_total_ms - 0.0).abs() < 1e-9);
+    let text = pass.to_text();
+    assert!(text.contains("STATUS: PASSED (total_duration_ms=0.000ms <= max_total_ms=0.000ms)"));
+}
