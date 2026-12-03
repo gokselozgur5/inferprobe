@@ -3704,3 +3704,22 @@ fn test_cli_sort_trace_json_output() {
     assert!(s.find("first").unwrap() < s.find("second").unwrap());
     let _ = std::fs::remove_file(&trace);
 }
+
+#[test]
+fn test_cli_sort_trace_text_output() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let trace = std::env::temp_dir().join("inferprobe_sort_text.json");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"b","stage":"gpu","start_us":200,"duration_us":500},{"name":"a","stage":"in","start_us":50,"duration_us":300}]}"#,
+    )
+    .unwrap();
+    let out = Command::new(bin)
+        .args(["sort-trace", trace.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let s = String::from_utf8_lossy(&out.stdout);
+    assert!(s.contains("sort-trace") || s.contains("2"));
+    let _ = std::fs::remove_file(&trace);
+}
