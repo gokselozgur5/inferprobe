@@ -99,3 +99,20 @@ fn test_filter_traces_single_criteria_empty_and_formatters() {
         .to_text()
         .contains("matched=1/4, total_duration_ms=3.500"));
 }
+
+#[test]
+fn test_filter_traces_zero_threshold_includes_zero_duration_spans() {
+    let spans = vec![
+        Span::new("zero", "s", 0, 0, "cpu", 0),
+        Span::new("nonzero", "s", 10, 500, "cpu", 0),
+    ];
+    let rep = filter_traces(
+        &spans,
+        &FilterPolicy {
+            min_duration_ms: Some(0.0),
+            name_contains: None,
+        },
+    )
+    .unwrap();
+    assert_eq!(rep.matched_spans, 2);
+}
