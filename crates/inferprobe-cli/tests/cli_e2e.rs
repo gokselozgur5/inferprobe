@@ -3618,3 +3618,22 @@ fn test_cli_tail_latency_error_handling() {
         assert_eq!(Command::new(bin).args(args).status().unwrap().code(), Some(1));
     }
 }
+
+#[test]
+fn test_cli_span_histogram_json_output() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let trace = std::env::temp_dir().join("inferprobe_hist_json.json");
+    std::fs::write(
+        &trace,
+        r#"{"spans":[{"name":"infer","stage":"gpu","start_us":0,"duration_us":1000},{"name":"infer","stage":"gpu","start_us":1000,"duration_us":3000}]}"#,
+    )
+    .unwrap();
+    let out = Command::new(bin)
+        .args(["span-histogram", trace.to_str().unwrap(), "--name", "infer", "--json"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let s = String::from_utf8_lossy(&out.stdout);
+    assert!(s.contains("\"span_name\":\"infer\"") || s.contains("\"bins\""));
+    let _ = std::fs::remove_file(&trace);
+}
