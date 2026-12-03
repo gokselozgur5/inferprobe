@@ -592,3 +592,24 @@ fn test_cli_group_by_e2e_sort_by_and_limit() {
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("fast") && !stdout.contains("slow"));
 }
+
+#[test]
+fn test_cli_group_by_e2e_text_output() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir().join("inferprobe_group_by_text");
+    let _ = fs::create_dir_all(&tmp);
+    let trace = tmp.join("group_by_text.json");
+    fs::write(
+        &trace,
+        r#"{"spans":[{"name":"alpha","stage":"s","start_us":0,"duration_us":1500}]}"#,
+    )
+    .unwrap();
+
+    let out = Command::new(bin)
+        .args(["group-by", trace.to_str().unwrap()])
+        .output()
+        .expect("exec group-by text");
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("alpha"));
+}
