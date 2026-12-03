@@ -53,3 +53,23 @@ fn test_check_total_report_json_and_text_formatters() {
     let ft = fail.to_text();
     assert!(ft.contains("STATUS: FAILED (total_duration_ms=3.500ms > max_total_ms=3.000ms)"));
 }
+
+#[test]
+fn test_check_total_boundary_zero_duration_and_rejections() {
+    let exact = check_total_duration(&[span("a", 100, 1_000)], 1.0).unwrap();
+    assert!(exact.passed);
+    assert_eq!(exact.span_count, 1);
+    assert!((exact.total_duration_ms - 1.0).abs() < 1e-9);
+    assert!((exact.wall_clock_ms - 1.0).abs() < 1e-9);
+
+    let zero_dur = check_total_duration(&[span("a", 500, 0), span("b", 500, 0)], 0.0).unwrap();
+    assert!(zero_dur.passed);
+    assert_eq!(zero_dur.span_count, 2);
+    assert!((zero_dur.total_duration_ms - 0.0).abs() < 1e-9);
+    assert!((zero_dur.wall_clock_ms - 0.0).abs() < 1e-9);
+
+    for bad in [f64::NEG_INFINITY, f64::INFINITY, f64::NAN, -0.001] {
+        assert!(check_total_duration(&[span("a", 0, 100)], bad).is_err());
+    }
+    assert!(check_total_duration(&[], 1.0).is_err());
+}
