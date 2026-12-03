@@ -73,3 +73,13 @@ fn test_check_total_boundary_zero_duration_and_rejections() {
     }
     assert!(check_total_duration(&[], 1.0).is_err());
 }
+
+#[test]
+fn test_check_total_overlapping_spans_exceeds_wall_clock() {
+    let spans = vec![span("a", 0, 2_000), span("b", 500, 2_000)];
+    let rep = check_total_duration(&spans, 3.0).unwrap();
+    assert!(!rep.passed);
+    assert_eq!(rep.span_count, 2);
+    assert!((rep.total_duration_ms - 4.0).abs() < 1e-9);
+    assert!((rep.wall_clock_ms - 2.5).abs() < 1e-9);
+}
