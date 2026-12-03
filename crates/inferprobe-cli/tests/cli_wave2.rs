@@ -727,3 +727,27 @@ fn test_cli_throughput_e2e_json_output() {
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("ops_per_sec") || stdout.contains("total_spans"));
 }
+
+#[test]
+fn test_cli_throughput_e2e_threshold_pass_and_fail() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir().join("inferprobe_tp_thresh");
+    let _ = fs::create_dir_all(&tmp);
+    let trace = tmp.join("tp_thresh.json");
+    fs::write(
+        &trace,
+        r#"{"spans":[{"name":"a","stage":"s","start_us":0,"duration_us":10000}]}"#,
+    )
+    .unwrap();
+
+    assert!(Command::new(bin)
+        .args(["throughput", trace.to_str().unwrap(), "--min-ops-sec", "10", "--json"])
+        .status()
+        .expect("exec throughput pass")
+        .success());
+    assert!(!Command::new(bin)
+        .args(["throughput", trace.to_str().unwrap(), "--min-ops-sec", "1000000", "--json"])
+        .status()
+        .expect("exec throughput fail")
+        .success());
+}
