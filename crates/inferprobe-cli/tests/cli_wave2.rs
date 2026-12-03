@@ -514,3 +514,24 @@ fn test_cli_gaps_e2e_min_gap_and_limit() {
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("\"b\"") && !stdout.contains("\"a\""));
 }
+
+#[test]
+fn test_cli_gaps_e2e_text_output() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir().join("inferprobe_gaps_text");
+    let _ = fs::create_dir_all(&tmp);
+    let trace = tmp.join("gaps_text.json");
+    fs::write(
+        &trace,
+        r#"{"spans":[{"name":"x","stage":"s","start_us":0,"duration_us":1000},{"name":"y","stage":"s","start_us":4000,"duration_us":1000}]}"#,
+    )
+    .unwrap();
+
+    let out = Command::new(bin)
+        .args(["gaps", trace.to_str().unwrap()])
+        .output()
+        .expect("exec gaps text");
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(!stdout.trim().is_empty());
+}
