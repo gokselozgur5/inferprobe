@@ -70,3 +70,34 @@ fn test_check_gap_report_json_and_text_formatters() {
         "STATUS: FAILED (max_observed_gap_ms=2.000ms > max_gap_ms=1.500ms, 1/1 gaps exceeded)"
     ));
 }
+
+#[test]
+fn test_check_gap_exact_boundary_and_multiple_exceeding_gaps() {
+    let boundary = check_max_idle_gap(&[span("a", 0, 500), span("b", 1_500, 500)], 1.0).unwrap();
+    assert!(boundary.passed);
+    assert_eq!(boundary.gap_count, 1);
+    assert_eq!(boundary.exceeding_gap_count, 0);
+    assert!((boundary.max_observed_gap_ms - 1.0).abs() < 1e-9);
+
+    let overlapping = check_max_idle_gap(
+        &[span("a", 0, 2_000), span("b", 500, 1_000), span("c", 1_800, 500)],
+        0.5,
+    )
+    .unwrap();
+    assert!(overlapping.passed);
+    assert_eq!(overlapping.gap_count, 0);
+    assert!((overlapping.max_observed_gap_ms - 0.0).abs() < 1e-9);
+
+    let multi = check_max_idle_gap(
+        &[span("a", 0, 100), span("b", 1_100, 100), span("c", 3_200, 100)],
+        0.5,
+    )
+    .unwrap();
+    assert!(!multi.passed);
+    assert_eq!(multi.gap_count, 2);
+    assert_eq!(multi.exceeding_gap_count, 2);
+    assert_eq!(multi.exceeding_gaps[0].rank, 1);
+    assert!((multi.exceeding_gaps[0].gap_ms - 2.0).abs() < 1e-9);
+    assert_eq!(multi.exceeding_gaps[1].rank, 2);
+    assert!((multi.exceeding_gaps[1].gap_ms - 1.0).abs() < 1e-9);
+}
