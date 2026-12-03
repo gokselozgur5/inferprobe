@@ -81,3 +81,16 @@ fn test_sort_trace_single_span_is_already_sorted() {
     assert_eq!(rep.reordered_count, 0);
     assert!(rep.was_already_sorted);
 }
+
+#[test]
+fn test_sort_trace_equal_timestamps_preserve_relative_order() {
+    let spans = vec![
+        Span::new("first", "s", 500, 10, "cpu", 0),
+        Span::new("second", "s", 500, 20, "cpu", 0),
+        Span::new("third", "s", 500, 5, "cpu", 0),
+    ];
+    let rep = sort_trace(&spans).unwrap();
+    let names: Vec<&str> = rep.spans.iter().map(|s| s.name.as_str()).collect();
+    assert_eq!(names, vec!["first", "second", "third"]);
+    assert!(rep.was_already_sorted);
+}
