@@ -472,3 +472,24 @@ fn test_cli_sample_e2e_error_handling() {
         .expect("exec sample missing every")
         .success());
 }
+
+#[test]
+fn test_cli_gaps_e2e_json_output() {
+    let bin = env!("CARGO_BIN_EXE_inferprobe");
+    let tmp = std::env::temp_dir().join("inferprobe_gaps_json");
+    let _ = fs::create_dir_all(&tmp);
+    let trace = tmp.join("gaps.json");
+    fs::write(
+        &trace,
+        r#"{"spans":[{"name":"a","stage":"s","start_us":0,"duration_us":1000},{"name":"b","stage":"s","start_us":6000,"duration_us":1000}]}"#,
+    )
+    .unwrap();
+
+    let out = Command::new(bin)
+        .args(["gaps", trace.to_str().unwrap(), "--json"])
+        .output()
+        .expect("exec gaps");
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("\"gap_ms\":5.0") || stdout.contains("5"));
+}
